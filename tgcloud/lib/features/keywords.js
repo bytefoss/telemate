@@ -1,0 +1,35 @@
+import { REGEX_INPUT } from '../core/regex.js';
+import { inHours } from '../core/time.js';
+
+const DEFAULT_COOLDOWN = 60;
+const normalize = (text) => text.normalize('NFKC').trim().toLowerCase();
+
+const matchers = {
+  exact: (text, word) => normalize(text) === normalize(word),
+  contains: (text, word) => normalize(text).includes(normalize(word)),
+  starts_with: (text, word) => normalize(text).startsWith(normalize(word)),
+  regex: (text, source) => new RegExp(source, 'i').test(text.trim().slice(0, REGEX_INPUT)),
+};
+
+/** The matching rule with the highest priority; the first one in the list when equal. */
+export function findRule(rules, text, { ts, tz }) {
+  if (!text?.trim()) return undefined;
+  return rules
+    .map((rule, i) => ({ ...rule, id: rule.id ?? `n${i}` }))
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
+    .find((rule) =>
+      (!rule.hours || inHours(ts, tz, rule.hours)) && rule.words.some((word) => matchers[rule.match](text, word)));
+}
+
+export default {
+  id: 'keywords',
+  plan({ settings, message, chat, ts }) {
+    const text = message.text ?? message.caption;
+    const rule = findRule(settings.get('keywords.rules'), text, { ts, tz: settings.get('timezone') });
+    if (!rule) return null;
+    return {
+      reply: rule.reply,
+      cooldown: { key: `cooldown:rule:${chat.id}:${rule.id}`, seconds: rule.cooldown ?? DEFAULT_COOLDOWN },
+    };
+  },
+};

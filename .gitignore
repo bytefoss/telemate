@@ -1,2 +1,6 @@
 .tgcloud/
 node_modules/
+dist/
+.env*
+# Your own copy of config.example.js
+tgcloud/lib/config.js

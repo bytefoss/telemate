@@ -2,11 +2,22 @@
   "name": "telemate",
   "private": true,
   "devDependencies": {
-    "@tgcloud/cli": "^0.3.0"
+    "@tgcloud/cli": "^0.3.0",
+    "drizzle-orm": "^0.45.4"
   },
   "scripts": {
+    "setup": "node scripts/setup.js",
+    "check": "node scripts/check-config.js",
+    "predeploy": "npm run check",
     "deploy": "tgcloud push",
     "status": "tgcloud status",
-    "run": "tgcloud run"
+    "run": "tgcloud run",
+    "test": "node --disable-warning=ExperimentalWarning --import ./tests/support/register.js --test \"tests/*.test.js\""
+  },
+  "type": "module",
+  "license": "MIT",
+  "description": "An open-source personal secretary for Telegram",
+  "engines": {
+    "node": ">=22.15"
   }
 }
