@@ -20,9 +20,29 @@ export const config = {
 
   timezone: 'Asia/Kolkata',
 
-  // Your messages that start with this followed by a letter count as commands, so they
-  // do not pause the bot. Commands themselves arrive in a later milestone.
+  // Type commands in your chats with this in front, such as .afk or .help.
   command_prefix: '.',
+
+  commands: {
+    // Where a result appears: 'edit' replaces your command message, 'delete' removes it and
+    // sends the result, 'private' answers only in the bot chat.
+    result: 'edit',
+    // Other names for commands: { yours: 'existing command' }
+    aliases: { away: 'afk' },
+    // Your own commands. "reply" works as in keyword rules below.
+    custom: [
+      // { name: 'upi', reply: { text: 'You can pay to asha@example' } },
+    ],
+  },
+
+  // Every feature below, and "messaging" (commands in chats), also accepts:
+  //   enabled: true or false
+  //   hidden: true to move it under "More features" in the menu
+  // Features that answer people (welcome, away, keywords) also accept:
+  //   audience: 'everyone', 'strangers' or 'known' (people you marked as known)
+  //   schedule: { from: '09:00', to: '18:00' }, in your timezone
+  // For one person, open their chat and tap Manage Bot.
+  messaging: { enabled: true },
 
   auto_reply: {
     enabled: true,
@@ -36,12 +56,12 @@ export const config = {
   // Sent once, when someone writes to you for the first time since TeleMate was connected.
   welcome: {
     enabled: true,
-    // 'strangers' or 'new_chats' (also people you marked as known).
+    // Default: 'strangers' in personal mode, 'everyone' in the others.
     // audience: 'strangers',
     // text: 'Hi {first_name}! {owner_name} will reply soon.',
   },
 
-  // Sent while you are away. Start with /away in the bot chat and stop with /back.
+  // Sent while you are away. Start with /afk in the bot chat or .afk in a chat, stop with /back.
   away: {
     enabled: true,
     // text: 'Hi {first_name}, {owner_name} is away. {reason} Back: {back_at}',

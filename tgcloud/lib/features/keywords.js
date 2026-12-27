@@ -1,5 +1,6 @@
 import { REGEX_INPUT } from '../core/regex.js';
 import { inHours } from '../core/time.js';
+import { list, rulesProblem } from '../settings/types.js';
 
 const DEFAULT_COOLDOWN = 60;
 const normalize = (text) => text.normalize('NFKC').trim().toLowerCase();
@@ -23,6 +24,11 @@ export function findRule(rules, text, { ts, tz }) {
 
 export default {
   id: 'keywords',
+  automatic: true,
+  rights: ['can_reply'],
+  settings: {
+    rules: list([], rulesProblem),
+  },
   plan({ settings, message, chat, ts }) {
     const text = message.text ?? message.caption;
     const rule = findRule(settings.get('keywords.rules'), text, { ts, tz: settings.get('timezone') });

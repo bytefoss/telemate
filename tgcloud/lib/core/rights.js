@@ -8,7 +8,7 @@ const warned = (connection, right) => `warned:${connection.ownerId}:${right}`;
 export async function requireRight(connection, right) {
   if (connection.rights[right]) return true;
   const key = warned(connection, right);
-  if ((await kv.add(key, 1)) && !(await notifyOwner(connection, t('missing_reply_right')))) await kv.delete(key);
+  if ((await kv.add(key, 1)) && !(await notifyOwner(connection, t('missing_right', { right: t(`right.${right}`) })))) await kv.delete(key);
   return false;
 }
 

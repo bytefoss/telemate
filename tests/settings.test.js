@@ -12,14 +12,14 @@ test('each layer beats the one below it and reports where the value came from', 
   const name = 'welcome.audience';
   assert.deepEqual(await read(name, chat), { value: 'strangers', source: 'default' });
   setConfig({ ownerIds: [1], mode: 'business' });
-  assert.deepEqual(await read(name, chat), { value: 'new_chats', source: 'mode' });
+  assert.deepEqual(await read(name, chat), { value: 'everyone', source: 'mode' });
   setConfig({ ownerIds: [1], mode: 'business', welcome: { audience: 'strangers' } });
   assert.deepEqual(await read(name, chat), { value: 'strangers', source: 'config' });
-  await setSetting({ ownerId: 1 }, name, 'new_chats');
-  assert.deepEqual(await read(name, chat), { value: 'new_chats', source: 'owner' });
+  await setSetting({ ownerId: 1 }, name, 'everyone');
+  assert.deepEqual(await read(name, chat), { value: 'everyone', source: 'owner' });
   await setSetting({ chatId: 7 }, name, 'strangers');
   assert.deepEqual(await read(name, chat), { value: 'strangers', source: 'chat' });
-  assert.deepEqual(await read(name), { value: 'new_chats', source: 'owner' });
+  assert.deepEqual(await read(name), { value: 'everyone', source: 'owner' });
 });
 
 test('false and 0 are real values, not gaps', async () => {

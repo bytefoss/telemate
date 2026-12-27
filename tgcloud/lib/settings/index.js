@@ -11,8 +11,9 @@ const scopeOf = ({ ownerId, chatId }) => (chatId ? `chat:${chatId}` : `owner:${o
 /**
  * Settings as they apply to one owner and, optionally, one chat (a `chats` row).
  * First valid value wins: chat, owner, config.js, mode preset, built-in default.
+ * Pass `mode` to see what the settings would be in another mode.
  */
-export async function loadSettings(ownerId, chat) {
+export async function loadSettings(ownerId, chat, { mode } = {}) {
   const ownerScope = scopeOf({ ownerId });
   const chatScope = chat && scopeOf({ chatId: chat.id });
   const rows = await db.select().from(settings)
@@ -29,7 +30,7 @@ export async function loadSettings(ownerId, chat) {
     for (const [source, values] of layers) {
       if (Object.hasOwn(values, name) && check(values[name]) === null) return { value: values[name], source };
     }
-    const preset = modes?.[explain('mode').value];
+    const preset = modes?.[mode ?? explain('mode').value];
     return preset === undefined ? { value: fallback, source: 'default' } : { value: preset, source: 'mode' };
   }
   return { explain, get: (name) => explain(name).value };

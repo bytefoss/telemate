@@ -6,7 +6,7 @@ const LIMIT = { text: 4096, caption: 1024 };
 export function variables({ connection, message, settings, state }) {
   const timezone = settings.get('timezone');
   return {
-    first_name: message.from.first_name,
+    first_name: message.chat.first_name ?? '', // the other person, also when the owner wrote
     owner_name: settings.get('owner_name') ?? connection.ownerName,
     business_name: settings.get('business_name') ?? '',
     date: formatDate(now(), timezone),

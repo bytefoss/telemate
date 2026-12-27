@@ -1,10 +1,11 @@
-import { api, BotApiError } from 'sdk';
 import { getChat, updateChat } from '../core/chats.js';
 import { getConnection } from '../core/connections.js';
-import { isOwner } from '../core/owner.js';
-import { formatMoment, now } from '../core/time.js';
+import { FOREVER, formatMoment, now } from '../core/time.js';
+import { features } from '../features/index.js';
 import { t } from '../locales/index.js';
 import { loadSettings, resetSetting, setSetting } from '../settings/index.js';
+
+const button = (chat, text, action) => [{ text, callback_data: `chat:${chat.id}:${action}` }];
 
 /** Text and buttons that control automatic replies for one person. */
 export async function chatPanel(ownerId, chat) {
@@ -13,22 +14,45 @@ export async function chatPanel(ownerId, chat) {
   const muted = source === 'chat' && !enabled;
   const paused = chat.pausedUntil > now();
   const until = formatMoment(chat.pausedUntil, settings.get('timezone'));
-  const replies = muted ? t('muted') : paused ? t('paused_state_until', { until }) : t(enabled ? 'on' : 'off');
-  const button = (action) => [{ text: t(`button_${action}`), callback_data: `chat:${chat.id}:${action}` }];
+  const pausedText = chat.pausedUntil === FOREVER ? t('paused_state') : t('paused_state_until', { until });
+  const replies = muted ? t('muted') : paused ? pausedText : t(enabled ? 'on' : 'off');
   return {
     text: t('chat_panel', { name: chat.name, replies, kind: t(chat.known ? 'known' : 'stranger') }),
     reply_markup: {
-      inline_keyboard: [
-        button(paused ? 'resume' : 'pause'),
-        button(muted ? 'unmute' : 'mute'),
-        button(chat.known ? 'unknown' : 'known'),
-      ],
+      inline_keyboard: [paused ? 'resume' : 'pause', muted ? 'unmute' : 'mute', chat.known ? 'unknown' : 'known', 'features']
+        .map((action) => button(chat, t(`button_${action}`), action)),
     },
   };
 }
 
+/** Switches one feature on or off for this person only. */
+async function chatFeatures(ownerId, chat) {
+  const settings = await loadSettings(ownerId, chat);
+  const rows = features.filter((feature) => feature.automatic).map(({ id }) => {
+    const { value, source } = settings.explain(`${id}.enabled`);
+    const state = t(value ? 'on' : 'off');
+    const label = source === 'chat' ? state : t('follows_settings', { state });
+    return button(chat, `${t(`feature.${id}.name`)}: ${label}`, `f.${id}`);
+  });
+  return {
+    text: t('chat_features', { name: chat.name }),
+    reply_markup: { inline_keyboard: [...rows, button(chat, t('button_back'), 'panel')] },
+  };
+}
+
+/** Same as the general settings -> always on -> always off -> … */
+async function cycleFeature(ownerId, chat, id) {
+  const name = `${id}.enabled`;
+  const { value, source } = (await loadSettings(ownerId, chat)).explain(name);
+  if (source !== 'chat') await setSetting({ chatId: chat.id }, name, true);
+  else if (value) await setSetting({ chatId: chat.id }, name, false);
+  else await resetSetting({ chatId: chat.id }, name);
+}
+
 const MUTE = 'auto_reply.enabled';
 const actions = {
+  panel: () => {},
+  features: () => {},
   pause: (chat) => updateChat(chat, { pausedUntil: now() + 3600 }),
   resume: (chat) => updateChat(chat, { pausedUntil: 0 }),
   mute: (chat) => setSetting({ chatId: chat.id }, MUTE, false),
@@ -37,25 +61,19 @@ const actions = {
   unknown: (chat) => updateChat(chat, { known: false }),
 };
 
-async function press({ data, from, message }) {
-  const [, id, action] = /^chat:(\d+):(\w+)$/.exec(data ?? '') ?? [];
-  if (!isOwner(from.id) || !message || !Object.hasOwn(actions, action ?? '')) return;
-  const chat = await getChat(Number(id));
+/** The page a "chat:<id>:<action>" button leads to, or null when it is not valid for this owner. */
+export async function onChatPress(ownerId, data) {
+  const [, id, action, featureId] = /^(\d+):(?:(\w+)|f\.(\w+))$/.exec(data) ?? [];
+  const chat = id && (await getChat(Number(id)));
   const connection = chat && (await getConnection(chat.connectionId));
-  if (connection?.ownerId !== from.id) return;
+  if (connection?.ownerId !== ownerId) return null;
 
-  await actions[action](chat);
-  const panel = await chatPanel(from.id, await getChat(chat.id));
-  try {
-    await api.editMessageText({ chat_id: message.chat.id, message_id: message.message_id, ...panel });
-  } catch (error) {
-    // 400: the panel already looks like this (a double tap) or is too old to edit.
-    if (!(error instanceof BotApiError && error.code === 400)) throw error;
+  if (featureId) {
+    if (!features.some((feature) => feature.automatic && feature.id === featureId)) return null;
+    await cycleFeature(ownerId, chat, featureId);
+    return chatFeatures(ownerId, chat);
   }
-}
-
-export async function onCallback(query) {
-  // Answered first, so the button never keeps spinning when something below fails.
-  await api.answerCallbackQuery({ callback_query_id: query.id });
-  await press(query);
+  if (!Object.hasOwn(actions, action)) return null;
+  await actions[action](chat);
+  return action === 'features' ? chatFeatures(ownerId, chat) : chatPanel(ownerId, await getChat(chat.id));
 }

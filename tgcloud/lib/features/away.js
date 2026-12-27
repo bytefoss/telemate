@@ -1,4 +1,5 @@
 import { t } from '../locales/index.js';
+import { number, optionalText } from '../settings/types.js';
 
 function defaultText(away) {
   return [t('away'), away.reason && t('away_reason'), away.until && t('away_until')].filter(Boolean).join('\n');
@@ -6,7 +7,13 @@ function defaultText(away) {
 
 export default {
   id: 'away',
-  reachesKnown: true,
+  automatic: true,
+  reachesKnown: true, // even when auto_reply.known is off
+  rights: ['can_reply'],
+  settings: {
+    text: optionalText(4000, { template: 'away' }),
+    cooldown_minutes: number(1, 43200, 360),
+  },
   plan({ settings, state: { away }, chat }) {
     if (!away) return null;
     return {

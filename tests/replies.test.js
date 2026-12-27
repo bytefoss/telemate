@@ -117,7 +117,7 @@ test('captions are matched too', async () => {
 
 test('an expanded reply never exceeds the Telegram limit', async () => {
   await setup({ keywords: { rules: [{ ...price, reply: { text: '{first_name}'.repeat(300) } }] } });
-  await receive('price', { from: { ...FRIEND, first_name: 'F'.repeat(60) } });
+  await receive('price', { chat: { id: FRIEND.id, type: 'private', first_name: 'F'.repeat(60) } });
   assert.equal(sentTexts()[0].length, 4096);
 });
 
@@ -206,7 +206,7 @@ test('Manage Bot opens the panel of that chat, whose buttons work', async () => 
   const panel = notices()[0];
   assert.match(panel.text, /Finn/);
   const data = panel.reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
-  assert.deepEqual(data, ['chat:1:pause', 'chat:1:mute', 'chat:1:known']);
+  assert.deepEqual(data, ['chat:1:pause', 'chat:1:mute', 'chat:1:known', 'chat:1:features']);
 
   const replies = async () => { calls.length = 0; await receive('price'); return sent().length; };
   await press('chat:1:pause');
@@ -256,8 +256,8 @@ test('/status reports the state and config mistakes', async () => {
 test('a broken feature does not stop the next one', async (t) => {
   const log = t.mock.method(console, 'error', () => {});
   await botChat('/away');
-  const { default: keywords } = await import('../tgcloud/lib/features/keywords.js');
-  t.mock.method(keywords, 'plan', () => { throw new Error('boom'); });
+  const { findFeature } = await import('../tgcloud/lib/features/index.js');
+  t.mock.method(findFeature('keywords'), 'plan', () => { throw new Error('boom'); });
   await receive('price');
   assert.equal(sent().length, 1);
   assert.equal(log.mock.callCount(), 1);
