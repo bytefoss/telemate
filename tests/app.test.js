@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import { getTableConfig } from 'drizzle-orm/sqlite-core';
 import { calls, db, EndpointError, responses, web } from 'sdk';
@@ -335,4 +335,33 @@ test('/export offers files, and people come as CSV', async () => {
   assert.match(textOf(file()), /'=HYPERLINK/);
   assert.equal(file().chat_id, 1);
   assert.equal(sent().length, 0);
+});
+
+test('an import from a newer version is refused even when its content looks valid', async () => {
+  const text = JSON.stringify({ app: 'telemate', kind: 'backup', version: 2, settings: { 'welcome.text': 'x' }, notes: [] });
+  await refused(call('importData', { text, confirm: true }), 'INVALID');
+});
+
+test('a file is imported once per confirmation, and huge files are not downloaded', async () => {
+  const { deliver } = await import('./support/helpers.js');
+  const send = (size) => deliver('message', { message_id: 5, date: 1, from: OWNER, chat: { id: 1, type: 'private' }, document: { file_id: 'F', file_name: 'x.json', file_size: size } });
+  const reads = () => calls.filter((c) => c.method === 'getFileContent').length;
+  responses.getFileContent = Uint8Array.from(Buffer.from(JSON.stringify({ app: 'telemate', kind: 'mode', version: 1, mode: { name: 'Studio', base: 'personal', values: {} } })));
+  await send(5e6);
+  assert.equal(reads(), 0);
+  await send(100);
+  const yes = labels(last())[0].callback_data;
+  await press(yes); await press(yes);
+  assert.equal(reads(), 2);
+  assert.equal((await call('modes')).modes.length, 4);
+});
+
+test('a mode preview counts list entries instead of showing their code', async () => {
+  const { changes } = await call('modes', { action: 'preview', id: 'business' });
+  assert.equal(changes.find((c) => c.name === 'forms.list').to, '1 entry');
+});
+
+test('the Mini App can edit every list setting', () => {
+  const source = readFileSync('app/src/components/list-specs.ts', 'utf8');
+  for (const [name, { type }] of Object.entries(definitions)) if (type === 'list') assert.ok(source.includes(`'${name}': `), name);
 });

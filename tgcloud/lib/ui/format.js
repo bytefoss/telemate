@@ -19,7 +19,7 @@ export function describeSetting(settings, name) {
   const { type, options, template, min, max } = definitions[name];
   const { value, source } = settings.explain(name);
   return {
-    value, source, type, label: settingLabel(name, { short: true }), min, max, prompt: has(`prompt.${name}`) ? t(`prompt.${name}`) : undefined,
+    value, source, type, label: settingLabel(name, { short: true }), min, max, prompt: has(`prompt.${name}`) ? t(`prompt.${name}`).replace(/^Send/, 'Enter') : undefined,
     options: options?.map((option) => ({ value: option, label: t(`choice.${option}`) })), template: template && t(template),
   };
 }

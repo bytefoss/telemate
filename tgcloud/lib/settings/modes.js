@@ -59,6 +59,13 @@ export async function deleteMode(ownerId, id) {
   await save(ownerId, modes.filter((entry) => entry !== mode));
 }
 
+// Lists would show as code, so they are only counted.
+const brief = (name, value) => {
+  if (definitions[name].type !== 'list') return formatValue(name, value);
+  const { length } = Object.keys(value);
+  return t(length === 1 ? 'one_entry' : 'entries', { count: length });
+};
+
 /** What switching would change, and which of the owner's settings would stay. */
 export async function previewMode(ownerId, id) {
   const before = await loadSettings(ownerId);
@@ -72,8 +79,8 @@ export async function previewMode(ownerId, id) {
     const { value, source } = after.explain(name);
     const preset = Object.hasOwn(next.values, name) ? next.values[name] : modes?.[next.base] ?? fallback;
     const [from, to] = [formatValue(name, before.get(name)), formatValue(name, value)];
-    if (from !== to) changes.push({ name, label: settingLabel(name), from, to });
-    else if (['owner', 'config'].includes(source) && (modes || Object.hasOwn(next.values, name)) && to !== formatValue(name, preset)) kept.push({ name, label: settingLabel(name), value: to });
+    if (from !== to) changes.push({ name, label: settingLabel(name), from: brief(name, before.get(name)), to: brief(name, value) });
+    else if (['owner', 'config'].includes(source) && (modes || Object.hasOwn(next.values, name)) && to !== formatValue(name, preset)) kept.push({ name, label: settingLabel(name), value: brief(name, value) });
   }
   return { name: next.name, changes, kept };
 }

@@ -703,6 +703,8 @@ export const en = {
   import_skipped: 'Left out, because they are not valid here: {names}',
   button_import: 'Import',
   import_done: 'Imported.',
+  one_entry: '1 entry',
+  entries: '{count} entries',
   app_not_owner: 'This app is only for the owner of this bot.',
   app_failed: 'That did not work. Please try again.',
   app_invalid: 'This is not a valid value.',
