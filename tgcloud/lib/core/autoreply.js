@@ -2,6 +2,7 @@ import { kv } from 'sdk';
 import { features } from '../features/index.js';
 import { languageOf } from '../locales/index.js';
 import { loadSettings } from '../settings/index.js';
+import { bookingMenu } from './bookings.js';
 import { getChat, updateChat } from './chats.js';
 import { getConnection } from './connections.js';
 import { logError } from './log.js';
@@ -11,8 +12,9 @@ import { toRequest, variables } from './reply.js';
 import { sendAsOwner } from './send.js';
 import { getState } from './state.js';
 import { inHours, now } from './time.js';
+import { continueFlow } from './work.js';
 
-const isPaused = (chat, settings, state) =>
+export const isPaused = (chat, settings, state) =>
   Boolean(state.pause) || chat.pausedUntil > now() || !settings.get('auto_reply.enabled');
 
 /** Whether a feature may answer this person now. Switching it on for one chat skips the audience. */
@@ -21,6 +23,8 @@ function applies({ id, reachesKnown, strangers }, chat, settings, ts) {
   const schedule = settings.get(`${id}.schedule`);
   if (!enabled || (schedule && !inHours(ts, settings.get('timezone'), schedule))) return false;
   if (source === 'chat') return true;
+  const tags = strangers ? [] : settings.get(`${id}.tags`);
+  if (tags.length && !tags.some((tag) => chat.tags?.includes(tag.toLowerCase()))) return false;
   const audience = strangers ? 'strangers' : settings.get(`${id}.audience`);
   if (audience === 'known') return chat.known;
   if (chat.known) return audience === 'everyone' && (reachesKnown || settings.get('auto_reply.known'));
@@ -38,6 +42,7 @@ export async function autoReply({ connection, chat, isNew, message, settings }) 
   const context = {
     connection, chat, isNew, message, settings, state, ts: now(), lang: languageOf(settings, chat),
     notify: (text, extra) => notifyOwner(connection, text, extra),
+    bookingMenu: () => bookingMenu(context),
     findNotes: () => findNotes(connection.ownerId),
     update: async (values) => { context.chat = await updateChat(context.chat, values); },
     applies: (id) => applies(features.find((f) => f.id === id), context.chat, settings, context.ts),
@@ -55,7 +60,9 @@ export async function autoReply({ connection, chat, isNew, message, settings }) 
   }
   if (isPaused(chat, settings, state)) return;
 
-  const candidates = only ? [only] : features.filter((f) => f.automatic && context.applies(f.id));
+  // An open form comes before everything else, because this message is probably an answer.
+  const flow = { id: 'flow', plan: () => continueFlow(context, { text: message.text ?? '' }) };
+  const candidates = only ? [only] : [flow, ...features.filter((f) => f.automatic && context.applies(f.id))];
   for (const feature of candidates) {
     try {
       const plan = await feature.plan(context);

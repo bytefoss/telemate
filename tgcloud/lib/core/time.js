@@ -21,6 +21,10 @@ export function formatTime(ts, timeZone) {
   return `${hour}:${minute}`;
 }
 
+/** "Mon 4 Jan" */
+export const formatDay = (ts, timeZone, lang = 'en') =>
+  new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(ts * 1000));
+
 /** The time alone when `ts` is today, otherwise date and time. */
 export function formatMoment(ts, timeZone) {
   const time = formatTime(ts, timeZone);

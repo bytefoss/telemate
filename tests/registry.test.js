@@ -91,7 +91,7 @@ test('modes preset the features as documented', async () => {
 });
 
 test('the shipped example config leaves mode presets free to change', async () => {
-  const { default: example } = await import('../config.example.js');
+  const { config: example } = await import('../config.example.js');
   setConfig({ ...example, ownerIds: [1] });
   await setSetting({ ownerId: 1 }, 'mode', 'business');
   const settings = await loadSettings(1);

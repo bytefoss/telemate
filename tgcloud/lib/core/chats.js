@@ -22,7 +22,7 @@ export async function updateChat(chat, values) {
 
 /** The owner answered by hand: nobody waits, and whoever they talk to is no stranger. */
 export const markAnswered = (chat) => updateChat(chat, {
-  waitingSince: null, reminded: false, filter: null, approvedUntil: chat.approvedUntil ?? FOREVER,
+  waitingSince: null, reminded: false, filter: null, flow: null, approvedUntil: chat.approvedUntil ?? FOREVER,
 });
 
 /**

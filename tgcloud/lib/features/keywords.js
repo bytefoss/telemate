@@ -1,9 +1,9 @@
 import { REGEX_INPUT } from '../core/regex.js';
 import { inHours } from '../core/time.js';
 import { list, rulesProblem } from '../settings/types.js';
+import { normalize } from './normalize.js';
 
 const DEFAULT_COOLDOWN = 60;
-export const normalize = (text) => text.normalize('NFKC').trim().toLowerCase();
 
 const matchers = {
   exact: (text, word) => normalize(text) === normalize(word),
@@ -13,13 +13,14 @@ const matchers = {
 };
 
 /** The matching rule with the highest priority; the first one in the list when equal. */
-export function findRule(rules, text, { ts, tz }) {
+export function findRule(rules, text, { ts, tz, tags }) {
   if (!text?.trim()) return undefined;
   return rules
     .map((rule, i) => ({ ...rule, id: rule.id ?? `n${i}` }))
     .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
     .find((rule) =>
-      (!rule.hours || inHours(ts, tz, rule.hours)) && rule.words.some((word) => matchers[rule.match](text, word)));
+      (!rule.tags?.length || rule.tags.some((tag) => tags?.includes(tag.toLowerCase())))
+      && (!rule.hours || inHours(ts, tz, rule.hours)) && rule.words.some((word) => matchers[rule.match](text, word)));
 }
 
 export default {
@@ -32,7 +33,7 @@ export default {
   },
   plan({ settings, message, chat, ts }) {
     const text = message.text ?? message.caption;
-    const rule = findRule([...settings.get('keywords.added'), ...settings.get('keywords.rules')], text, { ts, tz: settings.get('timezone') });
+    const rule = findRule([...settings.get('keywords.added'), ...settings.get('keywords.rules')], text, { ts, tz: settings.get('timezone'), tags: chat.tags });
     if (!rule) return null;
     return {
       reply: rule.reply,

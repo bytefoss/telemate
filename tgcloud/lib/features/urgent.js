@@ -1,6 +1,6 @@
 import { t } from '../locales/index.js';
 import { flag, number, words } from '../settings/types.js';
-import { normalize } from './keywords.js';
+import { normalize } from './normalize.js';
 
 const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const contains = (text, word) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escape(normalize(word))}(?![\\p{L}\\p{M}\\p{N}])`, 'u').test(text);

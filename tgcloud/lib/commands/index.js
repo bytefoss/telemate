@@ -4,6 +4,7 @@ import { afk, back, help, pause, resume, status } from './control.js';
 import { information, tl } from './information.js';
 import { cancel, faq, featuresMenu, hours, key, log, mode, rules, settingsMenu, start } from './menus.js';
 import { button, del, games, location, poll, purge, purgeme, schedule, sdm, sed } from './messages.js';
+import { book, bookings, catalogue, followup, form, forms, memo, orders, people, stage, tag } from './work.js';
 import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois } from './people.js';
 
 /*
@@ -16,13 +17,15 @@ import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois }
  *   slow      asks another service, so it runs in a task
  *   requires  hidden until the owner stored the key of this service
  *   run       gets { where, ownerId, connection, chat, settings, args, input, replied, message, usage }
- *             and returns { text, entities?, reply_markup?, private?, deleteAfter? }, { reply },
+ *             and returns { text, entities?, reply_markup?, private?, deleteAfter? }, { reply, after? },
  *             { request } or, for a mistake, { error }. `chat` is null in the bot chat without
  *             a person, where `connection` may be null too. `input` is args or the text replied to.
+ *             `after` are changes to the chat once the reply was sent.
  */
 export const commands = [
   help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, hours, rules, faq, log, key, cancel,
   approve, tapprove, disapprove, mute, ignore, save, get, notes, delnote, filter, filters, stop,
+  people, tag, memo, stage, orders, catalogue, bookings, book, forms, form, followup,
   schedule, sdm, del, purge, purgeme, sed, poll, button, location, ...games, tl,
   ...information, id, whois, json, history,
 ];

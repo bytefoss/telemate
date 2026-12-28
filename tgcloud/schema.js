@@ -31,6 +31,10 @@ export const chats = table('chats', {
   waitingSince: integer('waiting_since'), // first message the owner has not answered
   reminded: boolean('reminded').notNull().default(false),
   alertedAt: integer('alerted_at'),
+  tags: json('tags'), // lowercase words, or null
+  memo: text('memo'), // the owner's note about this person
+  stage: text('stage'),
+  flow: json('flow'), // the form or order being filled in, see lib/core/flow.js
   autoDelete: boolean('auto_delete').notNull().default(false), // an auto-delete timer was set
   topicId: integer('topic_id'), // this person's topic in the log chat `topicChat`
   topicChat: integer('topic_chat'),
@@ -99,6 +103,35 @@ export const nameHistory = table('name_history', {
 }, (t) => ({
   chat: index('idx_name_history_chat').on(t.chatId),
   replaced: index('idx_name_history_replaced').on(t.replacedAt),
+}));
+
+// Forms and orders people sent.
+export const requests = table('requests', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  ownerId: integer('owner_id').notNull(),
+  chatId: integer('chat_id').notNull(), // chats.id
+  kind: text('kind').notNull(), // 'form' or 'order'
+  title: text('title').notNull(),
+  answers: json('answers').notNull(), // [[question, answer], …]
+  status: text('status').notNull().default('new'),
+  createdAt: integer('created_at').notNull(),
+}, (t) => ({
+  owner: index('idx_requests_owner').on(t.ownerId, t.kind),
+  chat: index('idx_requests_chat').on(t.chatId),
+}));
+
+export const bookings = table('bookings', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  key: text('key').notNull().unique(), // "<chats.id>/<start>/<service>", longer once cancelled
+  ownerId: integer('owner_id').notNull(),
+  chatId: integer('chat_id').notNull(), // chats.id
+  service: text('service').notNull(),
+  startsAt: integer('starts_at').notNull(),
+  endsAt: integer('ends_at').notNull(),
+  status: text('status').notNull(), // 'booked' or 'cancelled'
+}, (t) => ({
+  owner: index('idx_bookings_owner').on(t.ownerId, t.status, t.startsAt),
+  chat: index('idx_bookings_chat').on(t.chatId),
 }));
 
 // Copies of messages, to show what was edited or deleted. Filled only while the log is on.

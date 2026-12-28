@@ -80,6 +80,8 @@ function replyProblem(reply) {
   return buttonsOk ? null : 'buttons must be rows of { text, url } with http or https links';
 }
 
+const tagsProblem = words([]).check;
+
 function ruleProblem(rule) {
   if (!isObject(rule)) return 'must be an object';
   const { id, match, words, priority = 0, cooldown = 0 } = rule;
@@ -92,6 +94,7 @@ function ruleProblem(rule) {
   if (match === 'regex') {
     for (const source of words) if (regexProblem(source)) return `"${source}" ${regexProblem(source)}`;
   }
+  if (rule.tags !== undefined && tagsProblem(rule.tags)) return `tags ${tagsProblem(rule.tags)}`;
   if (rule.hours !== undefined && hours().check(rule.hours)) return 'hours need from and to as "HH:MM"';
   if (whole(-1000, 1000)(priority)) return `priority ${whole(-1000, 1000)(priority)}`;
   if (whole(0, 2592000)(cooldown)) return `cooldown (seconds) ${whole(0, 2592000)(cooldown)}`;

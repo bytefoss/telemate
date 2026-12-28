@@ -42,7 +42,9 @@ export const config = {
   // Every feature below also accepts:
   //   enabled: true or false
   //   hidden: true to move it under "More features" in the menu
-  // Features that answer people (welcome, away, hours, faq, keywords) also accept:
+  // Features that answer people (welcome, away, hours, faq, keywords, forms, orders, bookings)
+  // also accept:
+  //   tags: ['vip'] to reach only people with one of these tags (/tag)
   //   audience: 'everyone', 'strangers' or 'known' (people you marked as known)
   //   schedule: { from: '09:00', to: '18:00' }, in your timezone
   // For one person, open their chat and tap Manage Bot.
@@ -106,6 +108,47 @@ export const config = {
   // Saved answers (/save) you marked in /faq, shown as buttons when someone sends one of these.
   faq: { words: ['faq', 'help', 'menu'] },
 
+  // Someone sends one of these: you are told, and the bot stays quiet there until you tap Resume.
+  human: { words: ['human', 'talk to a human', 'talk to a person', 'agent'], pause_minutes: 240 },
+
+  // Questions asked one by one. Default: an enquiry in creator mode, a request in business mode.
+  forms: {
+    // list: [
+    //   {
+    //     id: 'cake', title: 'Custom cake', words: ['custom cake'], thanks: 'I will send you a price today.',
+    //     fields: [
+    //       { name: 'name', type: 'text', question: 'What is your name?' },
+    //       { name: 'date', type: 'date', question: 'For which day? Such as 28/02/2027' },
+    //       { name: 'size', type: 'choice', question: 'Which size?', options: ['1 kg', '2 kg'] },
+    //       { name: 'phone', type: 'phone', question: 'Your phone number?', optional: true },
+    //     ], // types: text, number, phone, email, date, choice
+    //   },
+    // ],
+  },
+
+  // Your catalogue. People order from it, you answer with one of the statuses in /orders.
+  // TeleMate takes no payments. Default: on in business mode only.
+  orders: {
+    // items: [{ name: 'Cake', price: '₹500', description: 'Chocolate, 1 kg', photo: 'https://example.com/cake.jpg' }],
+    words: ['catalogue', 'catalog', 'order', 'price list'],
+    statuses: ['accepted', 'ready', 'done', 'declined'],
+  },
+
+  // Appointments. Off by default. Uses the hours above unless you give it its own week.
+  bookings: {
+    // enabled: true,
+    // services: [{ name: 'Haircut', minutes: 45, price: '₹300' }],
+    // week: 'tue-sat 10:00-13:00, 14:00-18:00',
+    words: ['book', 'booking', 'appointment'],
+    notice_hours: 1, // how soon a booking may start
+    days: 14, // how far ahead
+    per_person: 3, // open bookings one person can have
+    reminder_hours: 2, // 0 for no reminder
+  },
+
+  // The steps you can give people with /stage.
+  people: { stages: ['new', 'active', 'waiting', 'closed'] },
+
   // Tells you at once when a message contains one of these words, even while replies are paused.
   urgent: { words: ['urgent', 'emergency', 'asap', 'അടിയന്തരം'], cooldown_minutes: 10 },
 
@@ -143,6 +186,7 @@ export const config = {
       //     //   type: photo, video, animation, audio, voice, document
       //     //   file: a public URL or a Telegram file_id
       //   },
+      //   tags: ['vip'],            // optional, only for people with one of these tags
       //   priority: 0,              // the highest matching rule wins
       //   cooldown: 60,             // seconds before it answers the same person again
       //   hours: { from: '09:00', to: '18:00' }, // optional, in your timezone

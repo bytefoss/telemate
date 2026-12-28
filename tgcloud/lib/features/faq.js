@@ -1,6 +1,6 @@
 import { t } from '../locales/index.js';
 import { optionalText, words } from '../settings/types.js';
-import { normalize } from './keywords.js';
+import { normalize } from './normalize.js';
 
 const MAX_BUTTONS = 30;
 

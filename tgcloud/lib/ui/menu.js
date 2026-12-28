@@ -10,6 +10,7 @@ import { loadSettings, resetSetting, setSetting } from '../settings/index.js';
 import { parseInput } from '../settings/types.js';
 import { backTo, button, formatValue, page, settingLabel, shorten } from './format.js';
 import { logButtons, onLogPress } from './logmenu.js';
+import { workActions } from './work.js';
 import { faqPage, noteActions, noteOf } from './notes.js';
 
 const PROMPT_SECONDS = 600;
@@ -58,6 +59,7 @@ export async function featurePage(ownerId, { id, rights = [], settingNames }) {
   return page(lines.filter(Boolean).join('\n\n'), [
     [button(t(enabled ? 'button_off' : 'button_on'), `toggle:${id}.enabled`)],
     ...(id === 'faq' ? [[button(t('menu_faq_button'), 'faq')]] : []),
+    ...(['forms', 'orders', 'bookings'].includes(id) ? [[button(t(`menu_${id}_button`), id)]] : []),
     ...(id === 'log' ? logButtons() : []),
     ...settingNames.filter((name) => definitions[name].type !== 'chat').map((name) => [button(settingLabel(name, { short: true }), `setting:${name}`)]),
     backTo(settings.get(`${id}.hidden`) ? 'more' : 'features'),
@@ -142,8 +144,8 @@ async function modePreview(ownerId, mode) {
     const { value, source } = after.explain(name);
     const old = before.get(name);
     const line = `- ${settingLabel(name)}: `;
-    if (value !== old) changes.push(`${line}${formatValue(name, old)} → ${formatValue(name, value)}`);
-    else if (source !== 'mode' && source !== 'default' && value !== (modes[mode] ?? fallback)) kept.push(line + formatValue(name, value));
+    if (value !== old) changes.push(`${line}${shorten(formatValue(name, old), 60)} → ${shorten(formatValue(name, value), 60)}`);
+    else if (source !== 'mode' && source !== 'default' && value !== (modes[mode] ?? fallback)) kept.push(line + shorten(formatValue(name, value), 60));
   }
   const lines = [
     t('mode_preview', { mode: t(`choice.${mode}`) }),
@@ -214,6 +216,7 @@ export async function onMenuPress(ownerId, data) {
     const note = await noteOf(ownerId, subject);
     return note ? noteActions[action](note, ownerId) : null;
   }
+  if (Object.hasOwn(workActions, action)) return workActions[action](ownerId, Number(subject), Number(index));
   if (action === 'log') return onLogPress(ownerId, subject);
   if (action === 'away') return startStatus(ownerId, Number(subject));
   if (action === 'group' && Object.hasOwn(groups, subject)) return groupPage(subject);

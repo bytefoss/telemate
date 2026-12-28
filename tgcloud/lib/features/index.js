@@ -1,4 +1,4 @@
-import { choice, flag, hours } from '../settings/types.js';
+import { choice, flag, hours, words } from '../settings/types.js';
 import away from './away.js';
 import { games, history, information, log, messaging, reminders, summary, translate } from './declared.js';
 import faq from './faq.js';
@@ -7,6 +7,7 @@ import hoursFeature from './hours.js';
 import keywords from './keywords.js';
 import urgent from './urgent.js';
 import welcome from './welcome.js';
+import { bookings, forms, human, orders, people } from './work.js';
 
 /*
  * The feature registry. Menus, help, validation and config.js all follow from it.
@@ -21,7 +22,7 @@ import welcome from './welcome.js';
  *   strangers  true when it never applies to known people, whatever the settings say
  *   schedule   true, or default hours, when it has active hours without being automatic
  *
- * Features do not import the SDK: the context gives them notify(), findNotes() and update().
+ * Features do not import the SDK: the context gives them notify(), findNotes(), bookingMenu() and update().
  * The config check runs in plain Node and loads them too.
  *   perChat    true when it can be switched per person although it is not automatic
  *   rights     business rights it needs
@@ -32,13 +33,13 @@ import welcome from './welcome.js';
 const common = ({ automatic, strangers, schedule, preset = {} }) => ({
   enabled: flag(true, preset.enabled),
   hidden: flag(false, preset.hidden),
-  ...(automatic && !strangers && { audience: choice(['everyone', 'strangers', 'known'], 'everyone', preset.audience) }),
+  ...(automatic && !strangers && { audience: choice(['everyone', 'strangers', 'known'], 'everyone', preset.audience), tags: words([]) }),
   ...((automatic || schedule) && { schedule: hours(schedule) }),
 });
 
 export const features = [
-  keywords, faq, filter, away, hoursFeature, welcome,
-  urgent, reminders, summary, messaging, information, games, translate, history, log,
+  human, keywords, forms, orders, bookings, faq, filter, away, hoursFeature, welcome,
+  urgent, reminders, summary, people, messaging, information, games, translate, history, log,
 ].map((feature) => {
   const settings = Object.fromEntries(Object.entries({ ...common(feature), ...feature.settings })
     .map(([name, definition]) => [`${feature.id}.${name}`, definition]));

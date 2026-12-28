@@ -1,5 +1,5 @@
 import { api, tasks } from 'sdk';
-import { findPerson, getChat, markAnswered } from '../core/chats.js';
+import { findPerson, getChat, markAnswered, updateChat } from '../core/chats.js';
 import { activeConnection, getConnection } from '../core/connections.js';
 import { logError } from '../core/log.js';
 import { notifyOwner } from '../core/notify.js';
@@ -73,6 +73,7 @@ async function showInChat(command, result, context) {
   const outcome = await sendAsOwner(connection, chat, request, { edit, manual: true, deleteAfter: result.deleteAfter });
   if (!outcome) return;
   await markAnswered(chat);
+  if (result.after) await updateChat(chat, result.after);
   // A text cannot be edited into media, so then the command is replaced as well.
   const replace = style === 'delete' || request.method !== 'sendMessage';
   if (outcome !== 'edited' && replace && (await requireRight(connection, 'can_delete_all_messages'))) {
@@ -89,6 +90,7 @@ async function showInBot(command, result, context) {
     const sent = await sendAsOwner(connection, chat, await requestOf(result, context), { manual: true, deleteAfter: result.deleteAfter });
     if (!sent) return undefined; // the owner was told why
     await markAnswered(chat);
+    if (result.after) await updateChat(chat, result.after);
     return say({ text: t('sent_to', { name: chat.name }) });
   }
   if (result.reply || result.request) {

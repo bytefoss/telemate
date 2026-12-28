@@ -1,8 +1,9 @@
 import { db, kv } from 'sdk';
 import { and, eq, gt, inArray, isNotNull, lt, lte, sql } from 'sdk/db';
 import { chats, connections, messages } from '../../schema.js';
-import { t } from '../locales/index.js';
+import { languageOf, t } from '../locales/index.js';
 import { loadSettings } from '../settings/index.js';
+import { describeBooking, getBooking } from './bookings.js';
 import { getChat } from './chats.js';
 import { getConnection } from './connections.js';
 import { claimJob, dueJobs, finishJob, releaseJob, scheduledSends } from './jobs.js';
@@ -51,10 +52,10 @@ async function runJobs() {
   for (const job of await dueJobs('pending', now(), JOBS_PER_RUN)) {
     if (!(await claimJob(job))) continue;
     try {
-      await (job.kind === 'send' ? runSend(job) : runDelete(job));
+      await runners[job.kind](job);
     } catch (error) {
       logError(`job ${job.kind}`, error);
-      await tell(job, job.kind === 'send' ? 'schedule_unsure' : 'not_deleted');
+      if (job.kind !== 'booking') await tell(job, job.kind === 'send' ? 'schedule_unsure' : 'not_deleted');
     }
     await finish(job);
   }
@@ -76,6 +77,7 @@ async function runSend(job) {
   const chat = await getChat(job.chatId);
   const connection = chat && (await getConnection(chat.connectionId));
   if (!connection) return tell(job, 'not_sent');
+  if (job.payload.unlessAfter && chat.lastInAt > job.payload.unlessAfter) return false; // a follow-up nobody needs now
   if (now() - job.runAt > TOO_LATE) return tell(job, 'schedule_late');
   return sendAsOwner(connection, chat, { method: 'sendMessage', params: { text: job.payload.text } }, { manual: true });
 }
@@ -86,6 +88,19 @@ async function runDelete(job) {
   const allowed = connection && (await requireRight(connection, 'can_delete_all_messages'));
   if (!allowed || !(await deleteAsOwner(connection, chat, [job.payload.messageId]))) await tell(job, 'not_deleted');
 }
+
+async function runBooking(job) {
+  const booking = await getBooking(job.ownerId, job.payload.bookingId);
+  if (booking?.status !== 'booked' || booking.startsAt <= now()) return;
+  const chat = await getChat(job.chatId);
+  const connection = chat && (await getConnection(chat.connectionId));
+  if (!connection) return;
+  const settings = await loadSettings(job.ownerId, chat);
+  const text = describeBooking(booking, settings.get('timezone'));
+  await notifyOwner(connection, t('booking_soon', { booking: text, name: chat.name }));
+  await sendAsOwner(connection, chat, { method: 'sendMessage', params: { text: t('booking_reminder', { booking: text }, languageOf(settings, chat)) } });
+}
+const runners = { send: runSend, delete: runDelete, booking: runBooking };
 
 // --- reminders and the daily summary ----------------------------------------
 const waitingFor = (connection, since) => db.select().from(chats).where(and(

@@ -6,7 +6,7 @@ export const messaging = {
   id: 'messaging',
   commands: [
     'help', 'afk', 'back', 'pause', 'resume', 'approve', 'tapprove', 'disapprove', 'mute', 'ignore',
-    'save', 'get', 'notes', 'delnote', 'filter', 'filters', 'stop', 'schedule', 'sdm',
+    'save', 'get', 'notes', 'delnote', 'filter', 'filters', 'stop', 'schedule', 'followup', 'sdm',
     'del', 'purge', 'purgeme', 'sed', 'poll', 'button', 'location',
   ],
 };

@@ -1,6 +1,6 @@
 import { getChat, updateChat } from '../core/chats.js';
 import { getConnection } from '../core/connections.js';
-import { FOREVER, formatMoment, now } from '../core/time.js';
+import { FOREVER, formatDate, formatMoment, now } from '../core/time.js';
 import { features } from '../features/index.js';
 import { LANGUAGES, t } from '../locales/index.js';
 import { allow } from '../commands/people.js';
@@ -23,7 +23,7 @@ export async function chatPanel(ownerId, chat) {
     text: `${text}\n${t('chat_language', { language: t(`choice.${settings.get('language')}`) })}`,
     reply_markup: {
       inline_keyboard: [paused ? 'resume' : 'pause', muted ? 'unmute' : 'mute', chat.known ? 'unknown' : 'known',
-        chat.ignored ? 'unignore' : 'ignore', alerts ? 'alert_off' : 'alert', 'language', 'features']
+        chat.ignored ? 'unignore' : 'ignore', alerts ? 'alert_off' : 'alert', 'language', 'record', 'features']
         .map((action) => button(chat, t(`button_${action}`), action)),
     },
   };
@@ -63,11 +63,26 @@ async function nextLanguage(ownerId, chat) {
   else await resetSetting({ chatId: chat.id }, 'language');
 }
 
+/** What the owner keeps about this person. */
+async function recordPage(ownerId, chat) {
+  const settings = await loadSettings(ownerId, chat);
+  const day = (ts) => (ts ? formatDate(ts, settings.get('timezone')) : t('not_set'));
+  const stages = settings.get('people.stages').map((stage, i) => button(chat, `${stage === chat.stage ? '• ' : ''}${stage}`, `stage.${i}`));
+  return {
+    text: t('record', {
+      name: chat.name, username: chat.username ? `@${chat.username}` : t('not_set'), id: chat.chatId, tags: chat.tags?.join(', ') || t('empty'),
+      stage: chat.stage ?? t('not_set'), memo: chat.memo ?? t('empty'), first: day(chat.firstSeenAt), last: day(chat.lastInAt),
+    }),
+    reply_markup: { inline_keyboard: [...stages, button(chat, t('button_back'), 'panel')] },
+  };
+}
+
 const MUTE = 'auto_reply.enabled';
 const ALERT = 'urgent.everything';
 const actions = {
   panel: () => {},
   features: () => {},
+  record: () => {},
   pause: (chat) => updateChat(chat, { pausedUntil: now() + 3600 }),
   resume: (chat) => updateChat(chat, { pausedUntil: 0 }),
   mute: (chat) => setSetting({ chatId: chat.id }, MUTE, false),
@@ -84,11 +99,15 @@ const actions = {
 
 /** The page a "chat:<id>:<action>" button leads to, or null when it is not valid for this owner. */
 export async function onChatPress(ownerId, data) {
-  const [, id, action, featureId] = /^(\d+):(?:(\w+)|f\.(\w+))$/.exec(data) ?? [];
+  const [, id, action, featureId, stage] = /^(\d+):(?:(\w+)|f\.(\w+)|stage\.(\d+))$/.exec(data) ?? [];
   const chat = id && (await getChat(Number(id)));
   const connection = chat && (await getConnection(chat.connectionId));
   if (connection?.ownerId !== ownerId) return null;
 
+  if (stage) {
+    const name = (await loadSettings(ownerId, chat)).get('people.stages')[stage];
+    return name ? recordPage(ownerId, await updateChat(chat, { stage: name })) : null;
+  }
   if (featureId) {
     if (!features.some((feature) => perChat(feature) && feature.id === featureId)) return null;
     await cycleFeature(ownerId, chat, featureId);
@@ -96,5 +115,6 @@ export async function onChatPress(ownerId, data) {
   }
   if (!Object.hasOwn(actions, action)) return null;
   await actions[action](chat, ownerId);
+  if (action === 'record') return recordPage(ownerId, chat);
   return action === 'features' ? chatFeatures(ownerId, chat) : chatPanel(ownerId, await getChat(chat.id));
 }

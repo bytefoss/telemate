@@ -39,7 +39,7 @@ export function parseHolidays(value) {
 }
 
 /** The opening ranges of the local day `offset` days from `ts`. Holidays have none. */
-function rangesOf({ week, holidays, timeZone }, ts, offset) {
+export function rangesOf({ week, holidays, timeZone }, ts, offset) {
   const today = localTime(ts, timeZone);
   const date = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
   if (holidays.includes(date.toISOString().slice(0, 10))) return [];
@@ -64,8 +64,8 @@ export function nextOpening(plan, ts) {
   return null;
 }
 
-/** Opening hours from the settings, or null when none are set. */
-export function openingPlan(settings) {
-  const week = parseWeek(settings.get('hours.week'));
+/** Opening hours from the settings, or null when none are set. `own` names a setting that replaces the week. */
+export function openingPlan(settings, own) {
+  const week = parseWeek((own && settings.get(own)) ?? settings.get('hours.week'));
   return week && { week, holidays: parseHolidays(settings.get('hours.holidays')) ?? [], timeZone: settings.get('timezone') };
 }
