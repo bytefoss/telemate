@@ -76,6 +76,7 @@ function store() {
   };
 }
 export const kv = store();
+export const cache = store();
 
 // --- Bot API --------------------------------------------------------------
 export class BotApiError extends Error {
@@ -104,3 +105,16 @@ export const tasks = {
     queued.push({ name, input: JSON.parse(JSON.stringify(input)), options });
   },
 };
+
+// --- outbound HTTP --------------------------------------------------------
+export const web = {};      // part of a URL -> JSON body, or { status, body, url }, or an Error
+export const fetched = [];
+export async function fetch(url, options = {}) {
+  fetched.push({ url, options });
+  const hit = Object.keys(web).find((part) => url.includes(part));
+  if (!hit) throw new TypeError(`unexpected request to ${url}`);
+  const value = web[hit];
+  if (value instanceof Error) throw value;
+  const { status = 200, body = value, url: finalUrl = url } = 'status' in value || 'url' in value ? value : {};
+  return { status, ok: status >= 200 && status < 300, url: finalUrl, json: async () => body, text: async () => JSON.stringify(body) };
+}

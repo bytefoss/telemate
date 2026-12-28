@@ -6,6 +6,9 @@ import businessConnection from '../../tgcloud/handlers/business_connection.js';
 import businessMessage from '../../tgcloud/handlers/business_message.js';
 import callbackQuery from '../../tgcloud/handlers/callback_query.js';
 import message from '../../tgcloud/handlers/message.js';
+import retrySend from '../../tgcloud/tasks/retrySend.js';
+import runCommand from '../../tgcloud/tasks/runCommand.js';
+import tickTask from '../../tgcloud/tasks/tick.js';
 
 export const OWNER = { id: 1, is_bot: false, first_name: 'Olive' };
 export const FRIEND = { id: 50, is_bot: false, first_name: 'Finn', username: 'finn' };
@@ -30,14 +33,23 @@ export function reset(values = {}) {
   sdk.resetDatabase(Object.values(schema));
   sdk.kv.data.clear();
   sdk.kv.down = false;
+  sdk.cache.data.clear();
+  sdk.fetched.length = 0;
   sdk.calls.length = 0;
   sdk.queued.length = 0;
-  for (const bag of [sdk.failures, sdk.responses]) for (const key of Object.keys(bag)) delete bag[key];
-  setConfig({ ownerIds: [OWNER.id], ...values });
+  for (const bag of [sdk.failures, sdk.responses, sdk.web]) for (const key of Object.keys(bag)) delete bag[key];
+  // The stranger filter asks before most other replies, so tests about those switch it off.
+  setConfig({ ownerIds: [OWNER.id], filter: { enabled: false }, ...values });
   updateId = 1;
 }
 
 export const tick = (seconds) => mock.timers.tick(seconds * 1000);
+/** Runs what the cron schedule runs every minute. */
+export const cron = () => tickTask({}, { task: { name: 'tick' } });
+/** Runs everything in the task queue once. */
+export async function runTasks() {
+  for (const { name, input } of sdk.queued.splice(0)) await { retrySend, runCommand }[name](input);
+}
 export const clock = () => Math.floor(Date.now() / 1000);
 
 export async function deliver(type, payload, id = updateId++) {

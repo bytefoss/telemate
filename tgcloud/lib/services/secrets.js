@@ -1,0 +1,17 @@
+import { db } from 'sdk';
+import { eq } from 'sdk/db';
+import { secrets } from '../../schema.js';
+
+// Services that need a key, with where to get one.
+export const KEYED = { omdb: 'https://www.omdbapi.com/apikey.aspx' };
+
+const keyOf = (ownerId, service) => `${ownerId}/${service}`;
+
+export const secretNames = async (ownerId) =>
+  (await db.select({ service: secrets.service }).from(secrets).where(eq(secrets.ownerId, ownerId)).all()).map((row) => row.service);
+export const getSecret = async (ownerId, service) =>
+  (await db.select().from(secrets).where(eq(secrets.key, keyOf(ownerId, service))).get())?.value;
+export const saveSecret = (ownerId, service, value) =>
+  db.insert(secrets).values({ key: keyOf(ownerId, service), ownerId, service, value })
+    .onConflictDoUpdate({ target: secrets.key, set: { value } }).run();
+export const deleteSecret = (ownerId, service) => db.delete(secrets).where(eq(secrets.key, keyOf(ownerId, service))).run();

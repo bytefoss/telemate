@@ -1,9 +1,11 @@
 import { runChatCommand } from '../commands/run.js';
 import { loadSettings } from '../settings/index.js';
 import { autoReply } from './autoreply.js';
-import { touchChat, updateChat } from './chats.js';
+import { markAnswered, touchChat, updateChat } from './chats.js';
 import { classify } from './classify.js';
 import { getConnection } from './connections.js';
+import { logError } from './log.js';
+import { rememberMessage, rememberName } from './messages.js';
 import { now } from './time.js';
 
 export async function onBusinessMessage(message) {
@@ -12,11 +14,18 @@ export async function onBusinessMessage(message) {
   const kind = classify(message, connection.ownerId);
   if (kind === 'ignore') return;
 
-  const { chat, isNew } = await touchChat(connection, message, { incoming: kind !== 'owner' });
-  if (kind === 'incoming') await autoReply(connection, chat, isNew, message);
-  if (kind === 'owner') {
-    const settings = await loadSettings(connection.ownerId, chat);
-    if (!(await runChatCommand({ connection, chat, message, settings }))) await pauseAfterReply(chat, settings);
+  const { chat, isNew, before } = await touchChat(connection, message, { incoming: kind !== 'owner', waiting: kind === 'incoming' });
+  const settings = await loadSettings(connection.ownerId, chat);
+  try {
+    if (settings.get('messaging.enabled')) await rememberMessage(chat, message.message_id, kind === 'owner', message.date);
+    if (before && settings.get('history.enabled')) await rememberName(chat, before);
+  } catch (error) {
+    logError('records', error); // replies matter more than bookkeeping
+  }
+
+  if (kind === 'incoming' && !chat.ignored) await autoReply({ connection, chat, isNew, message, settings });
+  if (kind === 'owner' && !(await runChatCommand({ connection, chat, message, settings }))) {
+    await pauseAfterReply(await markAnswered(chat), settings);
   }
 }
 

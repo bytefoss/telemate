@@ -1,11 +1,17 @@
 import { db } from 'sdk';
-import { eq } from 'sdk/db';
+import { and, eq, sql } from 'sdk/db';
 import { chats } from '../../schema.js';
+import { FOREVER } from './time.js';
 
 const keyOf = (connectionId, chatId) => `${connectionId}/${chatId}`;
 
 export const findChat = (connectionId, chatId) =>
   db.select().from(chats).where(eq(chats.key, keyOf(connectionId, chatId))).get();
+
+/** Finds a person by username or Telegram ID, as typed by the owner. */
+export const findPerson = (connectionId, { username, chatId }) =>
+  (chatId ? findChat(connectionId, chatId) : db.select().from(chats)
+    .where(and(eq(chats.connectionId, connectionId), sql`lower(${chats.username}) = ${username.toLowerCase()}`)).get());
 
 export const getChat = (id) => db.select().from(chats).where(eq(chats.id, id)).get();
 
@@ -14,17 +20,31 @@ export async function updateChat(chat, values) {
   return { ...chat, ...values };
 }
 
-/** Records a message. `isNew` is true for exactly one caller, even when messages arrive together. */
-export async function touchChat(connection, message, { incoming }) {
+/** The owner answered by hand: nobody waits, and whoever they talk to is no stranger. */
+export const markAnswered = (chat) => updateChat(chat, {
+  waitingSince: null, reminded: false, filter: null, approvedUntil: chat.approvedUntil ?? FOREVER,
+});
+
+/**
+ * Records a message. `isNew` is true for exactly one caller, even when messages arrive together.
+ * `before` is the name and username until now, when they changed.
+ */
+export async function touchChat(connection, message, { incoming, waiting }) {
   const { id: chatId, first_name = '', last_name = '', username = null } = message.chat;
   const profile = { name: `${first_name} ${last_name}`.trim() || String(chatId), username };
+  if (incoming) profile.languageCode = message.from.language_code ?? null;
   const [created] = await db.insert(chats).values({
     key: keyOf(connection.id, chatId), connectionId: connection.id, chatId, ...profile,
-    firstSeenAt: message.date, lastInAt: incoming ? message.date : null,
+    firstSeenAt: message.date, lastInAt: incoming ? message.date : null, waitingSince: waiting ? message.date : null,
   }).onConflictDoNothing({ target: chats.key }).returning();
   if (created) return { chat: created, isNew: true };
 
   const chat = await findChat(connection.id, chatId);
   const lastInAt = incoming ? Math.max(chat.lastInAt ?? 0, message.date) : chat.lastInAt;
-  return { chat: await updateChat(chat, { ...profile, lastInAt }), isNew: false };
+  const waitingSince = chat.waitingSince ?? (waiting ? message.date : null);
+  const changed = chat.name !== profile.name || chat.username !== username;
+  return {
+    chat: await updateChat(chat, { ...profile, lastInAt, waitingSince }), isNew: false,
+    before: changed ? { name: chat.name, username: chat.username } : null,
+  };
 }

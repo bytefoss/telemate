@@ -2,7 +2,8 @@ import { getChat, updateChat } from '../core/chats.js';
 import { getConnection } from '../core/connections.js';
 import { FOREVER, formatMoment, now } from '../core/time.js';
 import { features } from '../features/index.js';
-import { t } from '../locales/index.js';
+import { LANGUAGES, t } from '../locales/index.js';
+import { allow } from '../commands/people.js';
 import { loadSettings, resetSetting, setSetting } from '../settings/index.js';
 
 const button = (chat, text, action) => [{ text, callback_data: `chat:${chat.id}:${action}` }];
@@ -15,11 +16,14 @@ export async function chatPanel(ownerId, chat) {
   const paused = chat.pausedUntil > now();
   const until = formatMoment(chat.pausedUntil, settings.get('timezone'));
   const pausedText = chat.pausedUntil === FOREVER ? t('paused_state') : t('paused_state_until', { until });
-  const replies = muted ? t('muted') : paused ? pausedText : t(enabled ? 'on' : 'off');
+  const replies = chat.ignored ? t('ignored') : muted ? t('muted') : paused ? pausedText : t(enabled ? 'on' : 'off');
+  const alerts = settings.get('urgent.everything');
+  const text = t('chat_panel', { name: chat.name, replies, kind: t(chat.known ? 'known' : 'stranger') });
   return {
-    text: t('chat_panel', { name: chat.name, replies, kind: t(chat.known ? 'known' : 'stranger') }),
+    text: `${text}\n${t('chat_language', { language: t(`choice.${settings.get('language')}`) })}`,
     reply_markup: {
-      inline_keyboard: [paused ? 'resume' : 'pause', muted ? 'unmute' : 'mute', chat.known ? 'unknown' : 'known', 'features']
+      inline_keyboard: [paused ? 'resume' : 'pause', muted ? 'unmute' : 'mute', chat.known ? 'unknown' : 'known',
+        chat.ignored ? 'unignore' : 'ignore', alerts ? 'alert_off' : 'alert', 'language', 'features']
         .map((action) => button(chat, t(`button_${action}`), action)),
     },
   };
@@ -49,7 +53,16 @@ async function cycleFeature(ownerId, chat, id) {
   else await resetSetting({ chatId: chat.id }, name);
 }
 
+/** Automatic -> each language in turn -> automatic. */
+async function nextLanguage(ownerId, chat) {
+  const { value, source } = (await loadSettings(ownerId, chat)).explain('language');
+  const next = LANGUAGES[source === 'chat' ? LANGUAGES.indexOf(value) + 1 : 0];
+  if (next) await setSetting({ chatId: chat.id }, 'language', next);
+  else await resetSetting({ chatId: chat.id }, 'language');
+}
+
 const MUTE = 'auto_reply.enabled';
+const ALERT = 'urgent.everything';
 const actions = {
   panel: () => {},
   features: () => {},
@@ -57,6 +70,12 @@ const actions = {
   resume: (chat) => updateChat(chat, { pausedUntil: 0 }),
   mute: (chat) => setSetting({ chatId: chat.id }, MUTE, false),
   unmute: (chat) => resetSetting({ chatId: chat.id }, MUTE),
+  allow,
+  ignore: (chat) => updateChat(chat, { ignored: true, filter: null }),
+  unignore: (chat) => updateChat(chat, { ignored: false }),
+  alert: (chat) => setSetting({ chatId: chat.id }, ALERT, true),
+  alert_off: (chat) => resetSetting({ chatId: chat.id }, ALERT),
+  language: (chat, ownerId) => nextLanguage(ownerId, chat),
   known: (chat) => updateChat(chat, { known: true }),
   unknown: (chat) => updateChat(chat, { known: false }),
 };
@@ -74,6 +93,6 @@ export async function onChatPress(ownerId, data) {
     return chatFeatures(ownerId, chat);
   }
   if (!Object.hasOwn(actions, action)) return null;
-  await actions[action](chat);
+  await actions[action](chat, ownerId);
   return action === 'features' ? chatFeatures(ownerId, chat) : chatPanel(ownerId, await getChat(chat.id));
 }

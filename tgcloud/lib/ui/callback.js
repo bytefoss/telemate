@@ -1,16 +1,21 @@
 import { api, BotApiError } from 'sdk';
+import { onPurgePress } from '../commands/messages.js';
+import { answerFaq } from '../core/autoreply.js';
 import { isOwner } from '../core/owner.js';
 import { onChatPress } from './chatpanel.js';
 import { onMenuPress } from './menu.js';
 
+// Only for the owner. Each gets (owner ID, rest of the data) and returns a page or null.
+const areas = { menu: onMenuPress, chat: onChatPress, purge: onPurgePress };
+
 export async function onCallback({ id, data = '', from, message }) {
   // Answered first, so the button never keeps spinning when something below fails.
   await api.answerCallbackQuery({ callback_query_id: id });
-  if (!isOwner(from.id) || !message) return;
+  const [, area, rest] = /^(\w+):(.*)$/.exec(data) ?? [];
+  if (area === 'faq') return answerFaq(from, rest); // the only buttons other people get
+  if (!isOwner(from.id) || !message || !Object.hasOwn(areas, area ?? '')) return;
 
-  const [area, rest] = [data.slice(0, 5), data.slice(5)];
-  const page = area === 'menu:' ? await onMenuPress(from.id, rest)
-    : area === 'chat:' ? await onChatPress(from.id, rest) : null;
+  const page = await areas[area](from.id, rest);
   if (!page) return;
   try {
     await api.editMessageText({ chat_id: message.chat.id, message_id: message.message_id, ...page });

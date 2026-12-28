@@ -1,9 +1,12 @@
 import { kv } from 'sdk';
 import { features } from '../features/index.js';
+import { languageOf } from '../locales/index.js';
 import { loadSettings } from '../settings/index.js';
-import { getChat } from './chats.js';
+import { getChat, updateChat } from './chats.js';
 import { getConnection } from './connections.js';
 import { logError } from './log.js';
+import { findNotes } from './notes.js';
+import { notifyOwner } from './notify.js';
 import { toRequest, variables } from './reply.js';
 import { sendAsOwner } from './send.js';
 import { getState } from './state.js';
@@ -13,12 +16,12 @@ const isPaused = (chat, settings, state) =>
   Boolean(state.pause) || chat.pausedUntil > now() || !settings.get('auto_reply.enabled');
 
 /** Whether a feature may answer this person now. Switching it on for one chat skips the audience. */
-function applies({ id, reachesKnown }, chat, settings, ts) {
+function applies({ id, reachesKnown, strangers }, chat, settings, ts) {
   const { value: enabled, source } = settings.explain(`${id}.enabled`);
   const schedule = settings.get(`${id}.schedule`);
   if (!enabled || (schedule && !inHours(ts, settings.get('timezone'), schedule))) return false;
   if (source === 'chat') return true;
-  const audience = settings.get(`${id}.audience`);
+  const audience = strangers ? 'strangers' : settings.get(`${id}.audience`);
   if (audience === 'known') return chat.known;
   if (chat.known) return audience === 'everyone' && (reachesKnown || settings.get('auto_reply.known'));
   return true;
@@ -30,21 +33,40 @@ async function withinLimit(chat, settings) {
 }
 
 /** Sends at most one automatic reply: from the first feature that has one. */
-export async function autoReply(connection, chat, isNew, message) {
-  const settings = await loadSettings(connection.ownerId, chat);
+export async function autoReply({ connection, chat, isNew, message, settings }) {
   const state = await getState(connection.ownerId);
-  if (isPaused(chat, settings, state)) return;
-  const context = { connection, chat, isNew, message, settings, state, ts: now() };
+  const context = {
+    connection, chat, isNew, message, settings, state, ts: now(), lang: languageOf(settings, chat),
+    notify: (text, extra) => notifyOwner(connection, text, extra),
+    findNotes: () => findNotes(connection.ownerId),
+    update: async (values) => { context.chat = await updateChat(context.chat, values); },
+    applies: (id) => applies(features.find((f) => f.id === id), context.chat, settings, context.ts),
+  };
 
+  let only;
   for (const feature of features) {
-    if (!feature.automatic || !applies(feature, chat, settings, context.ts)) continue;
+    if (!feature.watch || !settings.get(`${feature.id}.enabled`)) continue;
     try {
-      const plan = feature.plan(context);
+      const plan = await feature.watch(context);
+      if (plan) only = { id: feature.id, plan: () => plan };
+    } catch (error) {
+      logError(`feature ${feature.id}`, error);
+    }
+  }
+  if (isPaused(chat, settings, state)) return;
+
+  const candidates = only ? [only] : features.filter((f) => f.automatic && context.applies(f.id));
+  for (const feature of candidates) {
+    try {
+      const plan = await feature.plan(context);
       if (!plan) continue;
       const { key, seconds } = plan.cooldown ?? {};
       if (seconds && !(await kv.add(key, 1, { ttl: seconds }))) continue;
       if (!(await withinLimit(chat, settings))) return;
-      if (await sendAsOwner(connection, chat, toRequest(plan.reply, variables(context)))) return;
+      if (await sendAsOwner(connection, chat, toRequest(plan.reply, { ...variables(context), ...plan.vars }))) {
+        if (plan.after) await context.update(plan.after);
+        return;
+      }
       if (seconds) await kv.delete(key);
     } catch (error) {
       logError(`feature ${feature.id}`, error);
@@ -53,7 +75,7 @@ export async function autoReply(connection, chat, isNew, message) {
 }
 
 /** Sends a queued message again. Automatic ones are dropped when the chat was paused meanwhile. */
-export async function retrySend({ connectionId, chatRowId, request, attempt, manual }) {
+export async function retrySend({ connectionId, chatRowId, request, attempt, manual, deleteAfter }) {
   const connection = await getConnection(connectionId);
   const chat = await getChat(chatRowId);
   if (!connection || chat?.connectionId !== connectionId) return;
@@ -61,5 +83,19 @@ export async function retrySend({ connectionId, chatRowId, request, attempt, man
     const settings = await loadSettings(connection.ownerId, chat);
     if (isPaused(chat, settings, await getState(connection.ownerId))) return;
   }
-  await sendAsOwner(connection, chat, request, { attempt, manual });
+  await sendAsOwner(connection, chat, request, { attempt, manual, deleteAfter });
+}
+
+/** Someone pressed a FAQ button. Only the person of that chat gets an answer, and only a public one. */
+export async function answerFaq(from, data) {
+  const [chatRowId, noteId] = data.split(':').map(Number);
+  const chat = await getChat(chatRowId);
+  if (chat?.chatId !== from.id || chat.ignored) return;
+  const connection = await getConnection(chat.connectionId);
+  if (!connection) return;
+  const settings = await loadSettings(connection.ownerId, chat);
+  const note = (await findNotes(connection.ownerId)).find((n) => n.id === noteId && n.faq);
+  if (!note || !settings.get('faq.enabled') || !(await withinLimit(chat, settings))) return;
+  const vars = variables({ connection, message: { chat: from }, settings, state: await getState(connection.ownerId) });
+  await sendAsOwner(connection, chat, toRequest(note.reply, vars));
 }

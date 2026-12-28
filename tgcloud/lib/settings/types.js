@@ -1,5 +1,6 @@
 import { regexProblem } from '../core/regex.js';
-import { parseClock } from '../core/time.js';
+import { parseHolidays, parseWeek } from '../core/hours.js';
+import { parseClock, parseDuration } from '../core/time.js';
 
 // A setting is { type, default, check, … }. `type` decides how menus show and edit it.
 // `check` returns null when a value is fine, or what it should have been.
@@ -21,8 +22,20 @@ export const optionalText = (max, more) => ({
 });
 export const customText = (value, check) => ({ type: 'text', default: value, check });
 export const list = (value, check) => ({ type: 'list', default: value, check });
-export const hours = () => ({
-  type: 'hours', default: null,
+export const words = (value) => ({
+  type: 'words', default: value,
+  check: (v) => (Array.isArray(v) && v.length <= 50 && !v.some(string(50)) ? null : 'must be up to 50 words, separated by commas'),
+});
+export const clock = (value) => customText(value, (v) => (parseClock(v) === null ? 'must look like 21:00' : null));
+export const week = () => customText(null, (v) =>
+  (v === null || parseWeek(v) ? null : 'must look like "mon-fri 09:00-18:00; sat 10:00-13:00"'));
+export const holidays = () => customText(null, (v) =>
+  (v === null || parseHolidays(v) ? null : 'must look like "2027-01-26 Republic Day; 2027-08-15"'));
+export const statuses = (value) => list(value, (v) =>
+  (isObject(v) && Object.entries(v).every(([name, time]) => name === name.toLowerCase() && !string(30)(name) && parseDuration(time))
+    ? null : 'must look like {"sleeping": "8h"}'));
+export const hours = (value = null) => ({
+  type: 'hours', default: value,
   check: (v) => (v === null || (parseClock(v?.from) !== null && parseClock(v?.to) !== null) ? null : 'must look like 09:00-18:00'),
 });
 
@@ -34,6 +47,7 @@ export function parseInput({ type }, input) {
     const match = /^(\d\d:\d\d)\s*[-–]\s*(\d\d:\d\d)$/.exec(text);
     return match ? { from: match[1], to: match[2] } : text;
   }
+  if (type === 'words') return text.split(',').map((word) => word.trim()).filter(Boolean);
   if (type === 'list') {
     try {
       return JSON.parse(text);

@@ -20,6 +20,10 @@ export const config = {
 
   timezone: 'Asia/Kolkata',
 
+  // What automatic messages are written in: 'auto' follows the person's Telegram language when
+  // it is available, 'en' or 'ml' (Malayalam) fixes it. Texts you write yourself stay as they are.
+  language: 'auto',
+
   // Type commands in your chats with this in front, such as .afk or .help.
   command_prefix: '.',
 
@@ -35,14 +39,29 @@ export const config = {
     ],
   },
 
-  // Every feature below, and "messaging" (commands in chats), also accepts:
+  // Every feature below also accepts:
   //   enabled: true or false
   //   hidden: true to move it under "More features" in the menu
-  // Features that answer people (welcome, away, keywords) also accept:
+  // Features that answer people (welcome, away, hours, faq, keywords) also accept:
   //   audience: 'everyone', 'strangers' or 'known' (people you marked as known)
   //   schedule: { from: '09:00', to: '18:00' }, in your timezone
   // For one person, open their chat and tap Manage Bot.
+
+  // Commands you type in your chats.
   messaging: { enabled: true },
+
+  // .calc, .weather, .wiki and similar. Default: on, but off in business mode. Lookups send what
+  // you type to the service named in the menu. Open-Meteo (.weather) is for non-commercial use.
+  // information: { enabled: true, daily_limit: 200 },
+
+  // .dice, .dart and similar. Default: on in personal mode only.
+  // games: { enabled: true },
+
+  // .tl. Off by default: the free service (MyMemory) keeps the texts it translates.
+  translate: { enabled: false },
+
+  // Remember earlier names and usernames of people for .history, for this many days.
+  history: { enabled: false, days: 90 },
 
   auto_reply: {
     enabled: true,
@@ -61,18 +80,42 @@ export const config = {
     // text: 'Hi {first_name}! {owner_name} will reply soon.',
   },
 
+  // Asks strangers who they are, then shows you the answer with Allow, Mute and Ignore.
+  // Default: on, but off in business mode. People you write to yourself are never asked.
+  // filter: { enabled: true, text: 'Who are you, and what is this about?' },
+
+  // Your weekly hours, as {hours} in texts. Outside them people hear once when you are back.
+  hours: {
+    // week: 'mon-fri 09:00-18:00; sat 10:00-13:00, 14:00-16:00',
+    // holidays: '2027-01-26 Republic Day; 2027-08-15 Independence Day',
+  },
+
+  // Saved answers (/save) you marked in /faq, shown as buttons when someone sends one of these.
+  faq: { words: ['faq', 'help', 'menu'] },
+
+  // Tells you at once when a message contains one of these words, even while replies are paused.
+  urgent: { words: ['urgent', 'emergency', 'asap', 'അടിയന്തരം'], cooldown_minutes: 10 },
+
+  // Reminds you once about each chat you have not answered for this many hours.
+  reminders: { hours: 3, schedule: { from: '09:00', to: '21:00' } },
+
+  // New people, waiting chats and planned messages, once a day. Nothing to say, no message.
+  summary: { time: '20:00' },
+
   // Sent while you are away. Start with /afk in the bot chat or .afk in a chat, stop with /back.
   away: {
     enabled: true,
     // text: 'Hi {first_name}, {owner_name} is away. {reason} Back: {back_at}',
     cooldown_minutes: 360, // at most one away message per person in this time
+    // .afk sleeping, .afk driving, … set their own end time.
+    statuses: { sleeping: '8h', driving: '1h', 'in class': '1h' },
   },
 
   // When you reply yourself, the bot stays quiet in that chat for this long. 0 turns it off.
   owner_pause: { minutes: 30 },
 
   // Variables for all texts:
-  //   {first_name} {owner_name} {business_name} {date} {time} {back_at} {reason}
+  //   {first_name} {owner_name} {business_name} {date} {time} {hours} {back_at} {reason}
   keywords: {
     enabled: true,
     rules: [

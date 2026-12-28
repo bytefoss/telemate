@@ -1,6 +1,8 @@
 import { t } from '../locales/index.js';
 import { optionalText } from '../settings/types.js';
 
+export const welcomeText = (settings, lang) => settings.get('welcome.text') ?? t('welcome', undefined, lang);
+
 export default {
   id: 'welcome',
   automatic: true,
@@ -9,5 +11,5 @@ export default {
   settings: {
     text: optionalText(4000, { template: 'welcome' }),
   },
-  plan: ({ settings, isNew }) => (isNew ? { reply: { text: settings.get('welcome.text') ?? t('welcome') } } : null),
+  plan: ({ settings, isNew, lang }) => (isNew ? { reply: { text: welcomeText(settings, lang) } } : null),
 };

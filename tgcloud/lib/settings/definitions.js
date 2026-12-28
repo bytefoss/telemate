@@ -1,17 +1,19 @@
 import { isTimeZone } from '../core/time.js';
 import { features } from '../features/index.js';
+import { LANGUAGES } from '../locales/index.js';
 import {
   aliasesProblem, choice, customCommandsProblem, customText, flag, list, number, optionalText,
 } from './types.js';
 
 // Commands that only exist in the bot chat. The others are listed by their feature.
-export const BOT_COMMANDS = ['start', 'status', 'settings', 'mode', 'features', 'cancel'];
+export const BOT_COMMANDS = ['start', 'status', 'settings', 'mode', 'features', 'hours', 'rules', 'faq', 'key', 'cancel'];
 const builtIn = [...BOT_COMMANDS, ...features.flatMap((feature) => feature.commands ?? [])];
 
 const general = {
   mode: choice(['personal', 'creator', 'business'], 'personal'),
   owner_name: optionalText(64),
   business_name: optionalText(64),
+  language: choice(['auto', ...LANGUAGES], 'auto'),
   timezone: customText('Asia/Kolkata', (v) => (isTimeZone(v) ? null : 'must be a name such as "Asia/Kolkata"')),
 };
 const replies = {

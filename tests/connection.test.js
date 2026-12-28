@@ -107,7 +107,7 @@ test('reconnecting under a new ID keeps the people, and the old one is switched 
 
 test('two owners with the same chat ID have separate chats', async () => {
   const second = { id: 2, first_name: 'Two' };
-  setConfig({ ownerIds: [1, 2], welcome: { enabled: false } });
+  setConfig({ filter: { enabled: false }, ownerIds: [1, 2], welcome: { enabled: false } });
   await connect();
   await connect({ id: 'conn-2', user: second });
   await receive('a');
@@ -190,7 +190,7 @@ test('only the owner can use the bot chat and buttons', async () => {
 
 test('one owner cannot press buttons for a chat of another owner', async () => {
   const second = { id: 2, first_name: 'Two' };
-  setConfig({ ownerIds: [1, 2], keywords: { rules: [rule] }, welcome: { enabled: false } });
+  setConfig({ filter: { enabled: false }, ownerIds: [1, 2], keywords: { rules: [rule] }, welcome: { enabled: false } });
   await connect();
   await receive('hello');
   await press('chat:1:mute', second);

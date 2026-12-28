@@ -6,7 +6,7 @@ import { definitions, groups } from '../tgcloud/lib/settings/definitions.js';
 import { en } from '../tgcloud/lib/locales/en.js';
 import { configProblems, loadSettings, setSetting } from '../tgcloud/lib/settings/index.js';
 import { parseUntil } from '../tgcloud/lib/core/time.js';
-import { T0, botChat, connect, press, receive, reset, sent, setConfig, tick } from './support/helpers.js';
+import { T0, botChat, connect, notices, ownerSays, press, receive, reset, sent, setConfig, tick } from './support/helpers.js';
 
 const rule = { match: 'contains', words: ['price'], reply: { text: 'Ten' }, cooldown: 0 };
 beforeEach(() => reset());
@@ -124,4 +124,26 @@ test('the end of an away period can come first or last, as a duration or a clock
   assert.deepEqual(at('sleeping till 07:00'), { reason: 'sleeping', until: T0 + 19 * 3600 });
   assert.deepEqual(at('12:00'), { reason: '', until: T0 + 86400 });
   assert.deepEqual(at('room 25:00'), { reason: 'room 25:00', until: null });
+});
+
+test('help fits in one message with every feature on, in both places', async () => {
+  const { availableCommands } = await import('../tgcloud/lib/commands/index.js');
+  reset({ translate: { enabled: true }, history: { enabled: true } });
+  await connect();
+  await botChat('/key omdb x');
+  for (const ask of [() => botChat('/help'), () => ownerSays('.help')]) {
+    await ask();
+    const { text } = notices().at(-1);
+    assert.ok(text.length < 4096, String(text.length));
+    assert.match(text, /history/);
+  }
+  assert.ok(availableCommands(await loadSettings(1), 'bot', ['omdb']).length <= 100);
+});
+
+test('every text used in the code exists', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  for (const file of readdirSync('tgcloud/lib', { recursive: true }).filter((f) => f.endsWith('.js'))) {
+    const code = readFileSync(`tgcloud/lib/${file}`, 'utf8');
+    for (const [, key] of code.matchAll(/\bt\('([\w.]+)'/g)) assert.ok(en[key], `${key} in ${file}`);
+  }
 });

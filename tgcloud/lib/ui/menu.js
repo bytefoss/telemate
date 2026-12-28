@@ -2,19 +2,18 @@ import { activeConnection } from '../core/connections.js';
 import { toRequest, variables } from '../core/reply.js';
 import { clearState, readState, setState } from '../core/state.js';
 import { now } from '../core/time.js';
+import { startAway } from '../core/away.js';
 import { featureOf, features, findFeature } from '../features/index.js';
-import { t } from '../locales/index.js';
+import { has, t } from '../locales/index.js';
 import { definitions, groups } from '../settings/definitions.js';
 import { loadSettings, resetSetting, setSetting } from '../settings/index.js';
 import { parseInput } from '../settings/types.js';
-import { formatValue, settingLabel, shorten } from './format.js';
+import { backTo, button, formatValue, page, settingLabel, shorten } from './format.js';
+import { faqPage, noteActions, noteOf } from './notes.js';
 
 const PROMPT_SECONDS = 600;
 const MODES = definitions.mode.options;
 
-const button = (text, data) => ({ text, callback_data: `menu:${data}` });
-const page = (text, rows) => ({ text, reply_markup: { inline_keyboard: rows } });
-const backTo = (data) => [button(t('button_back'), data)];
 const people = (settings) => t(`people.${settings.get('mode')}`);
 
 export const homePage = () => page(t('menu_home'), [
@@ -41,7 +40,7 @@ export async function featuresPage(ownerId) {
 
 const morePage = async (ownerId) => page(t('menu_more'), [...(await featureList(ownerId, true)), backTo('features')]);
 
-async function featurePage(ownerId, { id, rights = [], settingNames }) {
+export async function featurePage(ownerId, { id, rights = [], settingNames }) {
   const settings = await loadSettings(ownerId);
   const connection = await activeConnection(ownerId);
   const missing = rights.filter((right) => connection && !connection.rights[right]).map((right) => t(`right.${right}`));
@@ -53,6 +52,7 @@ async function featurePage(ownerId, { id, rights = [], settingNames }) {
   ];
   return page(lines.filter(Boolean).join('\n\n'), [
     [button(t(enabled ? 'button_off' : 'button_on'), `toggle:${id}.enabled`)],
+    ...(id === 'faq' ? [[button(t('menu_faq_button'), 'faq')]] : []),
     ...settingNames.map((name) => [button(settingLabel(name, { short: true }), `setting:${name}`)]),
     backTo(settings.get(`${id}.hidden`) ? 'more' : 'features'),
   ]);
@@ -99,7 +99,7 @@ async function promptPage(ownerId, name) {
   const json = type === 'list' ? JSON.stringify(current) : '';
   if (json.length > 3500) return page(t('menu_too_long'), [backTo(`setting:${name}`)]);
   await setState('prompt', ownerId, { until: now() + PROMPT_SECONDS, name });
-  const text = [settingLabel(name), t(`prompt.${type}`), json].filter(Boolean).join('\n\n');
+  const text = [settingLabel(name), t(has(`prompt.${name}`) ? `prompt.${name}` : `prompt.${type}`), json].filter(Boolean).join('\n\n');
   return page(text, [backTo(`setting:${name}`)]);
 }
 
@@ -155,6 +155,13 @@ async function setupDone(ownerId, mode) {
   ]);
 }
 
+/** Starts the quick status with this position in the list. */
+async function startStatus(ownerId, index) {
+  const settings = await loadSettings(ownerId);
+  const name = Object.keys(settings.get('away.statuses'))[index];
+  return name === undefined ? null : { text: await startAway(ownerId, settings, name) };
+}
+
 // --- buttons ----------------------------------------------------------------
 const changed = (ownerId, name) =>
   (name.endsWith('.enabled') && featureOf(name) ? featurePage(ownerId, featureOf(name)) : settingPage(ownerId, name));
@@ -186,7 +193,7 @@ const modeActions = {
     return modesPage(ownerId);
   },
 };
-const pages = { home: homePage, features: featuresPage, more: morePage, modes: modesPage };
+const pages = { home: homePage, features: featuresPage, more: morePage, modes: modesPage, faq: faqPage };
 
 /** The page a "menu:…" button leads to, or null when the button is not valid. */
 export async function onMenuPress(ownerId, data) {
@@ -197,6 +204,11 @@ export async function onMenuPress(ownerId, data) {
     return settingActions[action](ownerId, subject, action === 'pick' ? Number(index) : undefined);
   }
   if (Object.hasOwn(modeActions, action) && MODES.includes(subject)) return modeActions[action](ownerId, subject);
+  if (Object.hasOwn(noteActions, action)) {
+    const note = await noteOf(ownerId, subject);
+    return note ? noteActions[action](note, ownerId) : null;
+  }
+  if (action === 'away') return startStatus(ownerId, Number(subject));
   if (action === 'group' && Object.hasOwn(groups, subject)) return groupPage(subject);
   if (action === 'feature' && findFeature(subject)) return featurePage(ownerId, findFeature(subject));
   return null;

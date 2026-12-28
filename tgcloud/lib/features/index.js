@@ -1,7 +1,11 @@
 import { choice, flag, hours } from '../settings/types.js';
 import away from './away.js';
+import { games, history, information, messaging, reminders, summary, translate } from './declared.js';
+import faq from './faq.js';
+import filter from './filter.js';
+import hoursFeature from './hours.js';
 import keywords from './keywords.js';
-import messaging from './messaging.js';
+import urgent from './urgent.js';
 import welcome from './welcome.js';
 
 /*
@@ -9,23 +13,32 @@ import welcome from './welcome.js';
  * A feature is:
  *   id         prefix of its settings; its texts are feature.<id>.name and .about
  *   automatic  true when it answers people by itself. It then has plan(context), which
- *              returns null or { reply, cooldown: { key, seconds } }. The order below is
- *              the order in which features get the chance to answer.
+ *              returns null or { reply, vars?, cooldown?: { key, seconds }, after? }: `after`
+ *              are changes to the chat once it was sent. The order below is the order in
+ *              which features get the chance to answer.
+ *   watch      optional watch(context), called for every message even while replies are
+ *              paused. When it returns a plan, that is the only answer considered.
+ *   strangers  true when it never applies to known people, whatever the settings say
+ *   schedule   true, or default hours, when it has active hours without being automatic
+ *
+ * Features do not import the SDK: the context gives them notify(), findNotes() and update().
+ * The config check runs in plain Node and loads them too.
  *   rights     business rights it needs
  *   commands   names of the commands it switches on
  *   preset     changes to the settings every feature has
  *   settings   its own settings
  */
-const common = ({ automatic, preset = {} }) => ({
+const common = ({ automatic, strangers, schedule, preset = {} }) => ({
   enabled: flag(true, preset.enabled),
   hidden: flag(false, preset.hidden),
-  ...(automatic && {
-    audience: choice(['everyone', 'strangers', 'known'], 'everyone', preset.audience),
-    schedule: hours(),
-  }),
+  ...(automatic && !strangers && { audience: choice(['everyone', 'strangers', 'known'], 'everyone', preset.audience) }),
+  ...((automatic || schedule) && { schedule: hours(schedule) }),
 });
 
-export const features = [keywords, away, welcome, messaging].map((feature) => {
+export const features = [
+  keywords, faq, filter, away, hoursFeature, welcome,
+  urgent, reminders, summary, messaging, information, games, translate, history,
+].map((feature) => {
   const settings = Object.fromEntries(Object.entries({ ...common(feature), ...feature.settings })
     .map(([name, definition]) => [`${feature.id}.${name}`, definition]));
   return { ...feature, settings, settingNames: Object.keys(settings) };

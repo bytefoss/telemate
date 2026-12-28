@@ -1,6 +1,8 @@
 import { api, BotApiError, tasks } from 'sdk';
 import { t } from '../locales/index.js';
+import { addJob } from './jobs.js';
 import { logError } from './log.js';
+import { forgetMessages, rememberMessage } from './messages.js';
 import { notifyOwner } from './notify.js';
 import { requireRight } from './rights.js';
 import { now } from './time.js';
@@ -10,15 +12,26 @@ const MAX_RETRIES = 3;
 
 /**
  * The only way to write in a connected chat. Checks the right and the 24-hour window first.
- *   edit    ID of the owner's message to turn into this one. Falls back to sending.
- *   manual  The owner asked for it, so a failure is always reported to them, and a chat
- *           without any recorded history is tried instead of treated as closed.
+ *   edit         ID of the owner's message to turn into this one. Falls back to sending.
+ *   manual       The owner asked for it, so a failure is always reported to them, and a chat
+ *                without any recorded history is tried instead of treated as closed.
+ *   deleteAfter  Seconds until the message is deleted again.
  * Resolves to 'edited', 'sent', 'queued' (retried later) or false.
  */
-export async function sendAsOwner(connection, chat, request, { attempt = 0, edit, manual = false } = {}) {
+export async function sendAsOwner(connection, chat, request, { attempt = 0, edit, manual = false, deleteAfter } = {}) {
   const { method, params } = request;
-  const about = { name: chat.name, text: params.text ?? params.caption ?? '' };
+  const about = { name: chat.name, text: params.text ?? params.caption ?? t('no_text') };
   const target = { business_connection_id: connection.id, chat_id: chat.chatId };
+  const done = async (status, messageId) => {
+    try {
+      if (status === 'sent' && messageId) await rememberMessage(chat, messageId, true);
+      if (deleteAfter) await addJob({ ownerId: connection.ownerId, chatId: chat.id, kind: 'delete', runAt: now() + deleteAfter, payload: { messageId } });
+    } catch (error) {
+      logError('after sending', error); // it was sent, so this must not look like a failure
+      if (deleteAfter) await notifyOwner(connection, t('not_deleted', about));
+    }
+    return status;
+  };
 
   if (!(await requireRight(connection, 'can_reply'))) {
     if (manual) await notifyOwner(connection, t('not_sent', about));
@@ -29,16 +42,16 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
     return false;
   }
   if (edit && method === 'sendMessage') {
-    if (await attemptCall('editMessageText', { ...target, message_id: edit, ...params })) return 'edited';
+    if (await attemptCall('editMessageText', { ...target, message_id: edit, ...params })) return done('edited', edit);
   }
   try {
-    await api[method]({ ...target, ...params });
-    return 'sent';
+    const message = await api[method]({ ...target, ...params });
+    return await done('sent', message?.message_id);
   } catch (error) {
     if (!(error instanceof BotApiError)) throw error;
     const delay = error.parameters?.retry_after;
     if (delay && attempt < MAX_RETRIES) {
-      const input = { connectionId: connection.id, chatRowId: chat.id, request, attempt: attempt + 1, manual };
+      const input = { connectionId: connection.id, chatRowId: chat.id, request, attempt: attempt + 1, manual, deleteAfter };
       await tasks.enqueue('retrySend', input, { delay });
       return 'queued';
     }
@@ -48,9 +61,13 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
   }
 }
 
-/** Deletes messages of a connected chat. Check the matching right first. */
-export const deleteAsOwner = (connection, messageIds) =>
-  attemptCall('deleteBusinessMessages', { business_connection_id: connection.id, message_ids: messageIds });
+/** Deletes up to 100 messages of a connected chat. Check the matching right first. */
+export async function deleteAsOwner(connection, chat, messageIds) {
+  const params = { business_connection_id: connection.id, message_ids: messageIds };
+  if (!(await attemptCall('deleteBusinessMessages', params))) return false;
+  await forgetMessages(chat, messageIds);
+  return true;
+}
 
 /** Resolves to false, and logs, when Telegram refuses the call. */
 async function attemptCall(method, params) {

@@ -1,16 +1,31 @@
-import { featureOf, features } from '../features/index.js';
+import { features, findFeature } from '../features/index.js';
+import { delnote, filter, filters, get, notes, save, stop } from './answers.js';
 import { afk, back, help, pause, resume, status } from './control.js';
-import { cancel, featuresMenu, mode, settingsMenu, start } from './menus.js';
+import { information, tl } from './information.js';
+import { cancel, faq, featuresMenu, hours, key, mode, rules, settingsMenu, start } from './menus.js';
+import { button, del, games, location, poll, purge, purgeme, schedule, sdm, sed } from './messages.js';
+import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois } from './people.js';
 
 /*
- * A command is { name, where, quiet, run }. Its texts are command.<name> and example.<name>.
- *   where  'bot' when it only works in the private bot chat
- *   quiet  the result never appears in a connected chat, only in the bot chat
- *   run    gets { where, ownerId, connection, chat, settings, args } and returns
- *          { text, reply_markup? }, { reply } or, for a mistake, { error }.
- *          `chat` is null in the bot chat; `connection` may be.
+ * A command is { name, run, … }. Its texts are command.<name> and example.<name>.
+ *   where     'bot' or 'chat' when it only works in the private bot chat or a connected chat
+ *   target    'required' or 'optional': from the bot chat it takes "@username" first and then
+ *             acts on that person's chat
+ *   quiet     the result never appears in a connected chat, only in the bot chat
+ *   sends     its purpose is to send something, so the "private" result style does not apply
+ *   slow      asks another service, so it runs in a task
+ *   requires  hidden until the owner stored the key of this service
+ *   run       gets { where, ownerId, connection, chat, settings, args, input, replied, message, usage }
+ *             and returns { text, entities?, reply_markup?, private?, deleteAfter? }, { reply },
+ *             { request } or, for a mistake, { error }. `chat` is null in the bot chat without
+ *             a person, where `connection` may be null too. `input` is args or the text replied to.
  */
-export const commands = [help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, cancel];
+export const commands = [
+  help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, hours, rules, faq, key, cancel,
+  approve, tapprove, disapprove, mute, ignore, save, get, notes, delnote, filter, filters, stop,
+  schedule, sdm, del, purge, purgeme, sed, poll, button, location, ...games, tl,
+  ...information, id, whois, json, history,
+];
 
 /** ".afk lunch" -> { word: 'afk', args: 'lunch' }, or null when it does not look like a command. */
 export function parseCommand(text, prefix) {
@@ -20,20 +35,21 @@ export function parseCommand(text, prefix) {
 }
 
 const customCommands = (settings) => settings.get('commands.custom')
-  .map(({ name, reply }) => ({ name, custom: true, run: () => ({ reply }) }));
+  .map(({ name, reply }) => ({ name, custom: true, target: 'required', sends: true, run: () => ({ reply }) }));
 
-/** Commands the owner can use in `where`: 'chat' or 'bot'. */
-export function availableCommands(settings, where) {
-  const all = [...commands, ...customCommands(settings)];
-  if (where === 'bot') return all;
-  return all.filter((command) => {
-    const feature = features.find((f) => f.commands?.includes(command.name)) ?? featureOf('messaging.enabled');
-    return command.where !== 'bot' && settings.get(`${feature.id}.enabled`);
+/** Commands the owner can use in `where`: 'chat' or 'bot'. `keys` names the services with a stored key. */
+export function availableCommands(settings, where, keys = []) {
+  return [...commands, ...customCommands(settings)].filter((command) => {
+    if (command.where && command.where !== where) return false;
+    if (command.requires && !keys.includes(command.requires)) return false;
+    const feature = features.find((f) => f.commands?.includes(command.name)) ?? findFeature('messaging');
+    // "Commands in chats" is only about chats. The other features switch their commands off everywhere.
+    return (where === 'bot' && feature.id === 'messaging') || settings.get(`${feature.id}.enabled`);
   });
 }
 
-export function findCommand(word, settings, where) {
+export function findCommand(word, settings, where, keys) {
   const aliases = settings.get('commands.aliases');
   const name = Object.hasOwn(aliases, word) ? aliases[word] : word;
-  return availableCommands(settings, where).find((command) => command.name === name);
+  return availableCommands(settings, where, keys).find((command) => command.name === name);
 }

@@ -206,7 +206,7 @@ test('Manage Bot opens the panel of that chat, whose buttons work', async () => 
   const panel = notices()[0];
   assert.match(panel.text, /Finn/);
   const data = panel.reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
-  assert.deepEqual(data, ['chat:1:pause', 'chat:1:mute', 'chat:1:known', 'chat:1:features']);
+  assert.deepEqual(data, ['chat:1:pause', 'chat:1:mute', 'chat:1:known', 'chat:1:ignore', 'chat:1:alert', 'chat:1:language', 'chat:1:features']);
 
   const replies = async () => { calls.length = 0; await receive('price'); return sent().length; };
   await press('chat:1:pause');

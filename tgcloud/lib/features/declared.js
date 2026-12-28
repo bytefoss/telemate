@@ -1,0 +1,46 @@
+import { clock, number } from '../settings/types.js';
+
+// Features without automatic replies. Their work is in lib/core/tick.js and lib/commands/.
+
+export const messaging = {
+  id: 'messaging',
+  commands: [
+    'help', 'afk', 'back', 'pause', 'resume', 'approve', 'tapprove', 'disapprove', 'mute', 'ignore',
+    'save', 'get', 'notes', 'delnote', 'filter', 'filters', 'stop', 'schedule', 'sdm',
+    'del', 'purge', 'purgeme', 'sed', 'poll', 'button', 'location',
+  ],
+};
+
+export const information = {
+  id: 'information',
+  preset: { enabled: { modes: { business: false } } },
+  commands: [
+    'calc', 'cur', 'weather', 'time', 'cal', 'define', 'wiki', 'movie', 'anime', 'github', 'app', 'ifsc',
+    'short', 'unshort', 'qr', 'color', 'hash', 'base64', 'id', 'whois', 'json',
+  ],
+  settings: { daily_limit: number(1, 5000, 200) },
+};
+
+export const games = {
+  id: 'games',
+  preset: { enabled: { modes: { creator: false, business: false } } },
+  commands: ['dice', 'dart', 'basketball', 'football', 'bowling', 'slot'],
+};
+
+// Off by default: the service keeps what it is sent.
+export const translate = { id: 'translate', preset: { enabled: { default: false } }, commands: ['tl'] };
+
+export const history = {
+  id: 'history',
+  preset: { enabled: { default: false } },
+  commands: ['history'],
+  settings: { days: number(1, 365, 90) },
+};
+
+export const reminders = {
+  id: 'reminders',
+  schedule: { from: '09:00', to: '21:00' },
+  settings: { hours: number(1, 72, 3) },
+};
+
+export const summary = { id: 'summary', settings: { time: clock('20:00') } };

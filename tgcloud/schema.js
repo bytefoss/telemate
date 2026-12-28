@@ -24,8 +24,16 @@ export const chats = table('chats', {
   firstSeenAt: integer('first_seen_at').notNull(),
   lastInAt: integer('last_in_at'), // decides the 24-hour reply window
   pausedUntil: integer('paused_until').notNull().default(0),
+  languageCode: text('language_code'), // as reported by Telegram
+  filter: text('filter'), // stranger filter: null, 'asked' or 'answered'
+  approvedUntil: integer('approved_until'), // null: undecided, 0: refused
+  ignored: boolean('ignored').notNull().default(false),
+  waitingSince: integer('waiting_since'), // first message the owner has not answered
+  reminded: boolean('reminded').notNull().default(false),
+  alertedAt: integer('alerted_at'),
 }, (t) => ({
   connection: index('idx_chats_connection').on(t.connectionId, t.chatId),
+  waiting: index('idx_chats_waiting').on(t.connectionId, t.waitingSince),
 }));
 
 // Settings changed from Telegram. Values from config.js are not copied here.
@@ -36,4 +44,66 @@ export const settings = table('settings', {
   value: json('value').notNull(),
 }, (t) => ({
   scope: index('idx_settings_scope').on(t.scope),
+}));
+
+// Saved answers. Those with `faq` are offered to people as buttons.
+export const notes = table('notes', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  key: text('key').notNull().unique(), // "<owner id>/<name>"
+  ownerId: integer('owner_id').notNull(),
+  name: text('name').notNull(),
+  reply: json('reply').notNull(),
+  faq: boolean('faq').notNull().default(false),
+}, (t) => ({
+  owner: index('idx_notes_owner').on(t.ownerId),
+}));
+
+// Work for later: 'send' (payload: { text }) and 'delete' (payload: { messageId }).
+export const jobs = table('jobs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  ownerId: integer('owner_id').notNull(),
+  chatId: integer('chat_id').notNull(), // chats.id
+  kind: text('kind').notNull(),
+  runAt: integer('run_at').notNull(),
+  payload: json('payload').notNull(),
+  daily: boolean('daily').notNull().default(false),
+  status: text('status').notNull().default('pending'), // or 'running'
+}, (t) => ({
+  due: index('idx_jobs_due').on(t.status, t.runAt),
+  owner: index('idx_jobs_owner').on(t.ownerId),
+}));
+
+// Message IDs for .del and .purge. Telegram allows deletion for 48 hours, so rows live that long.
+export const messages = table('messages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  key: text('key').notNull().unique(), // "<chats.id>/<message id>"
+  chatId: integer('chat_id').notNull(), // chats.id
+  messageId: integer('message_id').notNull(),
+  mine: boolean('mine').notNull(), // from the owner's side, including the bot
+  sentAt: integer('sent_at').notNull(),
+}, (t) => ({
+  chat: index('idx_messages_chat').on(t.chatId, t.messageId),
+  sent: index('idx_messages_sent').on(t.sentAt),
+}));
+
+// Earlier names of people. Filled only while the history feature is on.
+export const nameHistory = table('name_history', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  chatId: integer('chat_id').notNull(), // chats.id
+  name: text('name').notNull(),
+  username: text('username'),
+  replacedAt: integer('replaced_at').notNull(),
+}, (t) => ({
+  chat: index('idx_name_history_chat').on(t.chatId),
+  replaced: index('idx_name_history_replaced').on(t.replacedAt),
+}));
+
+// Keys of external services. Never log, export or show `value`.
+export const secrets = table('secrets', {
+  key: text('key').primaryKey(), // "<owner id>/<service>"
+  ownerId: integer('owner_id').notNull(),
+  service: text('service').notNull(),
+  value: text('value').notNull(),
+}, (t) => ({
+  owner: index('idx_secrets_owner').on(t.ownerId),
 }));

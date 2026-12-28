@@ -1,8 +1,11 @@
+import { readAway, startAway } from '../core/away.js';
 import { updateChat } from '../core/chats.js';
 import { clearState, getState, readState, setState } from '../core/state.js';
-import { FOREVER, formatMoment, formatTime, now, parseDuration, parseUntil } from '../core/time.js';
-import { t } from '../locales/index.js';
+import { FOREVER, formatMoment, formatTime, now, parseDuration } from '../core/time.js';
+import { languageOf, t } from '../locales/index.js';
+import { secretNames } from '../services/secrets.js';
 import { configProblems } from '../settings/index.js';
+import { button, page } from '../ui/format.js';
 import { availableCommands, findCommand } from './index.js';
 
 const moment = (ts, settings) => formatMoment(ts, settings.get('timezone'));
@@ -10,36 +13,41 @@ const moment = (ts, settings) => formatMoment(ts, settings.get('timezone'));
 export const help = {
   name: 'help',
   quiet: true,
-  run({ where, settings, args }) {
+  async run({ where, ownerId, settings, args }) {
+    const keys = await secretNames(ownerId);
     const prefix = where === 'chat' ? settings.get('command_prefix') : '/';
     const line = ({ name, custom }) => {
       const example = custom ? '' : t(`example.${name}`);
       return `${prefix}${name}${example && ` ${example}`} - ${t(custom ? 'command_custom' : `command.${name}`)}`;
     };
-    const one = args && findCommand(args.toLowerCase().replace(prefix, ''), settings, where);
+    const one = args && findCommand(args.toLowerCase().replace(prefix, ''), settings, where, keys);
     if (one) return { text: line(one) };
-    const lines = availableCommands(settings, where).map(line).join('\n');
+    const lines = availableCommands(settings, where, keys).map(line).join('\n');
     return { text: `${lines}\n\n${t(where === 'chat' ? 'help_chat' : 'help_bot')}` };
   },
 };
 
 export const afk = {
   name: 'afk',
-  async run({ where, ownerId, settings, args }) {
-    const { reason, until } = parseUntil(args.slice(0, 200), now(), settings.get('timezone'));
-    await setState('away', ownerId, { since: now(), until, reason });
-    const vars = { reason, until: until && moment(until, settings) };
-    if (where === 'bot') return { text: t(until ? 'away_on_until' : 'away_on', vars) };
-    const lines = [t('afk_public'), reason && t('away_reason', vars), until && t('away_until', { back_at: vars.until })];
+  async run({ where, ownerId, chat, settings, args }) {
+    const confirmation = await startAway(ownerId, settings, args);
+    if (where === 'bot') {
+      if (args) return { text: confirmation };
+      return page(`${confirmation}\n\n${t('away_quick')}`, Object.keys(settings.get('away.statuses')).map((name, i) => [button(name, `away:${i}`)]));
+    }
+    const { reason, until } = readAway(args, settings);
+    const lang = languageOf(settings, chat);
+    const back_at = until && moment(until, settings);
+    const lines = [t('afk_public', {}, lang), reason && t('away_reason', { reason }, lang), until && t('away_until', { back_at }, lang)];
     return { text: lines.filter(Boolean).join('\n') };
   },
 };
 
 export const back = {
   name: 'back',
-  async run({ where, ownerId }) {
+  async run({ where, ownerId, chat, settings }) {
     await clearState('away', ownerId);
-    return { text: t(where === 'bot' ? 'away_off' : 'back_public') };
+    return { text: where === 'bot' ? t('away_off') : t('back_public', {}, languageOf(settings, chat)) };
   },
 };
 
