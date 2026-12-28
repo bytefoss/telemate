@@ -9,6 +9,7 @@ import { getConnection } from './connections.js';
 import { logError } from './log.js';
 import { notifyOwner } from './notify.js';
 import { isOwner } from './owner.js';
+import { changeText, forgetTexts } from './texts.js';
 import { formatMoment, now } from './time.js';
 
 // Telegram lets people send photos, videos and voice or video messages that disappear, and the
@@ -100,6 +101,7 @@ export async function onBusinessEdit(message) {
   const kind = connection ? classify(message, connection.ownerId) : 'ignore';
   const chat = kind !== 'ignore' && (await findChat(connection.id, message.chat.id));
   if (!chat) return;
+  await changeText(chat, message);
   const settings = await loadSettings(connection.ownerId, chat);
   const mine = kind === 'owner' || kind === 'automatic';
   if (!isLogged(chat, settings, mine) || !settings.get('log.edits')) return;
@@ -118,6 +120,7 @@ export async function onBusinessDeleted({ business_connection_id: connectionId, 
   const connection = await getConnection(connectionId);
   const chat = connection && (await findChat(connection.id, chatId));
   if (!chat) return;
+  await forgetTexts(chat, ids);
   const entries = await db.delete(logEntries).where(inArray(logEntries.key, ids.map((id) => keyOf(chat, id)))).returning();
   const settings = await loadSettings(connection.ownerId, chat);
   const shown = entries.filter((entry) => isLogged(chat, settings, entry.mine)).sort((a, b) => a.sentAt - b.sentAt);

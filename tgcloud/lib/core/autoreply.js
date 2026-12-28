@@ -2,6 +2,7 @@ import { kv } from 'sdk';
 import { features } from '../features/index.js';
 import { languageOf } from '../locales/index.js';
 import { loadSettings } from '../settings/index.js';
+import { queueAnswer } from './ai.js';
 import { bookingMenu } from './bookings.js';
 import { getChat, updateChat } from './chats.js';
 import { getConnection } from './connections.js';
@@ -32,7 +33,7 @@ function applies({ id, reachesKnown, strangers }, chat, settings, ts) {
 }
 
 /** Two bots cannot see that they are talking to each other, so every chat has an hourly cap. */
-async function withinLimit(chat, settings) {
+export async function withinLimit(chat, settings) {
   return (await kv.incr(`replies:${chat.id}`, 1, { ttl: 3600 })) <= settings.get('auto_reply.max_per_hour');
 }
 
@@ -43,6 +44,7 @@ export async function autoReply({ connection, chat, isNew, message, settings }) 
     connection, chat, isNew, message, settings, state, ts: now(), lang: languageOf(settings, chat),
     notify: (text, extra) => notifyOwner(connection, text, extra),
     bookingMenu: () => bookingMenu(context),
+    askAi: () => queueAnswer(chat, message),
     findNotes: () => findNotes(connection.ownerId),
     update: async (values) => { context.chat = await updateChat(context.chat, values); },
     applies: (id) => applies(features.find((f) => f.id === id), context.chat, settings, context.ts),

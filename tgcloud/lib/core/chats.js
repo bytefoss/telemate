@@ -1,5 +1,5 @@
 import { db } from 'sdk';
-import { and, eq, sql } from 'sdk/db';
+import { and, eq, isNotNull, lte, sql } from 'sdk/db';
 import { chats } from '../../schema.js';
 import { FOREVER } from './time.js';
 
@@ -14,6 +14,11 @@ export const findPerson = (connectionId, { username, chatId }) =>
     .where(and(eq(chats.connectionId, connectionId), sql`lower(${chats.username}) = ${username.toLowerCase()}`)).get());
 
 export const getChat = (id) => db.select().from(chats).where(eq(chats.id, id)).get();
+
+/** People whose message the owner has not answered since `before`, longest first. */
+export const waitingChats = (connection, before, limit = 100) => db.select().from(chats).where(and(
+  eq(chats.connectionId, connection.id), isNotNull(chats.waitingSince), lte(chats.waitingSince, before), eq(chats.ignored, false),
+)).orderBy(chats.waitingSince).limit(limit).all();
 
 export async function updateChat(chat, values) {
   await db.update(chats).set(values).where(eq(chats.id, chat.id)).run();

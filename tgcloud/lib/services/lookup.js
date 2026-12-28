@@ -7,17 +7,20 @@ import { t } from '../locales/index.js';
 export class ServiceError extends Error {
   name = 'ServiceError';
 }
+// What an answer of a service with the owner's key means.
+const REFUSED = { 401: 'service_key', 402: 'service_credit', 403: 'service_key', 404: 'service_model', 429: 'service_busy' };
 export const notFound = () => new ServiceError(t('lookup_not_found'));
 
 /**
  * Asks an outside service and returns what `read` makes of its JSON answer.
  *   ttl    seconds to keep the result, 0 to never store it
  *   limit  requests per service and day
+ *   keyed  true when it uses a key and a model the owner chose, so refusals can be explained
  * shortcut: no timeout of our own, because the platform documents neither timers nor
  * AbortSignal. Lookups run in a task, so a slow service delays nothing else.
  */
-export async function lookup(service, url, { ttl = 3600, limit, read, ...options }) {
-  const key = `lookup:${sha256(url + (options.body ?? ''))}`;
+export async function lookup(service, url, { ttl = 3600, limit, read, keyed, ...options }) {
+  const key = ttl && `lookup:${sha256(url + (options.body ?? ''))}`;
   const known = ttl ? await cache.get(key) : null;
   if (known) return known;
 
@@ -33,6 +36,7 @@ export async function lookup(service, url, { ttl = 3600, limit, read, ...options
   } catch {
     throw new ServiceError(t('lookup_down', { service })); // the cause may quote the URL, and with it what was asked
   }
+  if (keyed && REFUSED[response.status]) throw new ServiceError(t(REFUSED[response.status], { service }));
   if (response.status === 404) throw notFound();
   if (!response.ok) throw new ServiceError(t('lookup_down', { service }));
   let result;

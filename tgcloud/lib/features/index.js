@@ -1,4 +1,5 @@
 import { choice, flag, hours, words } from '../settings/types.js';
+import { ai, aiTools } from './ai.js';
 import away from './away.js';
 import { games, history, information, log, messaging, reminders, summary, translate } from './declared.js';
 import faq from './faq.js';
@@ -22,7 +23,7 @@ import { bookings, forms, human, orders, people } from './work.js';
  *   strangers  true when it never applies to known people, whatever the settings say
  *   schedule   true, or default hours, when it has active hours without being automatic
  *
- * Features do not import the SDK: the context gives them notify(), findNotes(), bookingMenu() and update().
+ * Features do not import the SDK: the context gives them notify(), findNotes(), bookingMenu(), askAi() and update().
  * The config check runs in plain Node and loads them too.
  *   perChat    true when it can be switched per person although it is not automatic
  *   rights     business rights it needs
@@ -38,8 +39,8 @@ const common = ({ automatic, strangers, schedule, preset = {} }) => ({
 });
 
 export const features = [
-  human, keywords, forms, orders, bookings, faq, filter, away, hoursFeature, welcome,
-  urgent, reminders, summary, people, messaging, information, games, translate, history, log,
+  human, keywords, forms, orders, bookings, faq, filter, ai, away, hoursFeature, welcome,
+  urgent, reminders, summary, people, messaging, information, games, aiTools, translate, history, log,
 ].map((feature) => {
   const settings = Object.fromEntries(Object.entries({ ...common(feature), ...feature.settings })
     .map(([name, definition]) => [`${feature.id}.${name}`, definition]));

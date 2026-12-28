@@ -5,6 +5,7 @@ import { now } from '../core/time.js';
 import { startAway } from '../core/away.js';
 import { featureOf, features, findFeature } from '../features/index.js';
 import { has, t } from '../locales/index.js';
+import { secretNames } from '../services/secrets.js';
 import { definitions, groups } from '../settings/definitions.js';
 import { loadSettings, resetSetting, setSetting } from '../settings/index.js';
 import { parseInput } from '../settings/types.js';
@@ -53,6 +54,7 @@ export async function featurePage(ownerId, { id, rights = [], settingNames }) {
   const lines = [
     `${t(`feature.${id}.name`)}: ${t(enabled ? 'on' : 'off')}`,
     t(`feature.${id}.about`, { people: people(settings) }),
+    id === 'ai' && !(await secretNames(ownerId)).includes(settings.get('ai.provider')) && t('ai_key_missing', { service: settings.get('ai.provider') }),
     id === 'log' && logPlace(ownerId, settings.get('log.chat')),
     missing.length && t('menu_missing_rights', { rights: missing.join(', ') }),
   ];
@@ -60,6 +62,7 @@ export async function featurePage(ownerId, { id, rights = [], settingNames }) {
     [button(t(enabled ? 'button_off' : 'button_on'), `toggle:${id}.enabled`)],
     ...(id === 'faq' ? [[button(t('menu_faq_button'), 'faq')]] : []),
     ...(['forms', 'orders', 'bookings'].includes(id) ? [[button(t(`menu_${id}_button`), id)]] : []),
+    ...(id === 'ai' ? [[button(t('feature.ai_tools.name'), 'feature:ai_tools')]] : []),
     ...(id === 'log' ? logButtons() : []),
     ...settingNames.filter((name) => definitions[name].type !== 'chat').map((name) => [button(settingLabel(name, { short: true }), `setting:${name}`)]),
     backTo(settings.get(`${id}.hidden`) ? 'more' : 'features'),

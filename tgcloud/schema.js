@@ -147,6 +147,19 @@ export const logEntries = table('log_entries', {
   sent: index('idx_log_entries_sent').on(t.sentAt),
 }));
 
+// Recent texts for the AI. Filled only while the AI is on, and kept for three days.
+export const texts = table('texts', {
+  key: text('key').primaryKey(), // "<chats.id>/<message id>"
+  chatId: integer('chat_id').notNull(), // chats.id
+  messageId: integer('message_id').notNull(),
+  mine: boolean('mine').notNull(),
+  text: text('text').notNull(),
+  sentAt: integer('sent_at').notNull(),
+}, (t) => ({
+  chat: index('idx_texts_chat').on(t.chatId, t.messageId),
+  sent: index('idx_texts_sent').on(t.sentAt),
+}));
+
 // Keys of external services. Never log, export or show `value`.
 export const secrets = table('secrets', {
   key: text('key').primaryKey(), // "<owner id>/<service>"

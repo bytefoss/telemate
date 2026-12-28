@@ -1,5 +1,6 @@
 import { api, BotApiError } from 'sdk';
 import { onPurgePress } from '../commands/messages.js';
+import { onAiPress } from '../core/ai.js';
 import { answerFaq } from '../core/autoreply.js';
 import { onPersonPress } from '../core/press.js';
 import { isOwner } from '../core/owner.js';
@@ -7,7 +8,7 @@ import { onChatPress } from './chatpanel.js';
 import { onMenuPress } from './menu.js';
 
 // Only for the owner. Each gets (owner ID, rest of the data) and returns a page or null.
-const areas = { menu: onMenuPress, chat: onChatPress, purge: onPurgePress };
+const areas = { menu: onMenuPress, chat: onChatPress, purge: onPurgePress, ai: onAiPress };
 
 export async function onCallback({ id, data = '', from, message }) {
   // Answered first, so the button never keeps spinning when something below fails.

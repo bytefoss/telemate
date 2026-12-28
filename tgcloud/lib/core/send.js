@@ -1,10 +1,11 @@
-import { api, BotApiError, tasks } from 'sdk';
+import { api, BotApiError, InputFile, tasks } from 'sdk';
 import { t } from '../locales/index.js';
 import { addJob } from './jobs.js';
 import { logError } from './log.js';
 import { logMessage } from './messagelog.js';
 import { forgetMessages, rememberMessage } from './messages.js';
 import { notifyOwner } from './notify.js';
+import { forgetTexts, rememberText } from './texts.js';
 import { requireRight } from './rights.js';
 import { now } from './time.js';
 import { windowOpen } from './window.js';
@@ -31,6 +32,7 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
       logError('after sending', error); // it was sent, so this must not look like a failure
       if (deleteAfter) await notifyOwner(connection, t('not_deleted', about));
     }
+    if (message && !deleteAfter) await rememberText(connection, chat, message, { mine: true });
     if (message) await logMessage(connection, chat, message, { mine: true, ours: true });
     return status;
   };
@@ -52,7 +54,8 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
   } catch (error) {
     if (!(error instanceof BotApiError)) throw error;
     const delay = error.parameters?.retry_after;
-    if (delay && attempt < MAX_RETRIES) {
+    const hasFile = Object.values(params).some((value) => value instanceof InputFile); // cannot be queued
+    if (delay && attempt < MAX_RETRIES && !hasFile) {
       const input = { connectionId: connection.id, chatRowId: chat.id, request, attempt: attempt + 1, manual, deleteAfter };
       await tasks.enqueue('retrySend', input, { delay });
       return 'queued';
@@ -68,6 +71,7 @@ export async function deleteAsOwner(connection, chat, messageIds) {
   const params = { business_connection_id: connection.id, message_ids: messageIds };
   if (!(await attemptCall('deleteBusinessMessages', params))) return false;
   await forgetMessages(chat, messageIds);
+  await forgetTexts(chat, messageIds);
   return true;
 }
 

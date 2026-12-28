@@ -6,7 +6,7 @@ import {
 } from './types.js';
 
 // Commands that only exist in the bot chat. The others are listed by their feature.
-export const BOT_COMMANDS = ['start', 'status', 'settings', 'mode', 'features', 'hours', 'rules', 'faq', 'log', 'key', 'cancel'];
+export const BOT_COMMANDS = ['start', 'status', 'settings', 'mode', 'features', 'hours', 'rules', 'faq', 'ai', 'log', 'key', 'cancel'];
 const builtIn = [...BOT_COMMANDS, ...features.flatMap((feature) => feature.commands ?? [])];
 
 const general = {

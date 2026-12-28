@@ -62,6 +62,25 @@ export const config = {
   // .tl. Off by default: the free service (MyMemory) keeps the texts it translates.
   translate: { enabled: false },
 
+  // Answers with your own AI account when no rule or saved answer fits. Off by default. Store the
+  // key with /key in the bot chat, never here. Recent texts of the chat are sent to that service.
+  ai: {
+    enabled: false,
+    replies: 'suggest', // 'suggest' asks you first, 'auto' answers by itself
+    provider: 'anthropic', // or 'openai' for any OpenAI-compatible service
+    // base_url: 'https://api.openai.com/v1', // address of that service
+    // model: 'claude-opus-5-6',              // required for 'openai'
+    // tone: 'friendly and short',
+    // instructions: 'Never discuss other customers.', // private
+    // knowledge: 'We are open Mon-Sat. Cakes cost 500 rupees.', // facts it may use
+    daily_limit: 100,
+    notice: true, // says that an answer is automatic
+  },
+
+  // .ai, .summary, .rewrite, .fixgrammar, .ocr and, with their own keys, .imagine, .stt, .tts, .rmbg.
+  // .quote needs the address of a quote-api server you trust.
+  ai_tools: { enabled: false, daily_limit: 50 },
+
   // Remember earlier names and usernames of people for .history, for this many days.
   history: { enabled: false, days: 90 },
 

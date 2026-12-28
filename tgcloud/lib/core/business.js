@@ -7,6 +7,7 @@ import { getConnection } from './connections.js';
 import { logError } from './log.js';
 import { logMessage } from './messagelog.js';
 import { rememberMessage, rememberName } from './messages.js';
+import { forgetTexts, rememberText } from './texts.js';
 import { now } from './time.js';
 
 export async function onBusinessMessage(message) {
@@ -31,10 +32,13 @@ export async function onBusinessMessage(message) {
     logError('records', error); // replies matter more than bookkeeping
   }
 
+  if (timer) await forgetTexts(chat);
+  if (kind !== 'owner') await rememberText(connection, chat, message, { mine: false, settings });
   if (kind !== 'owner') await logMessage(connection, chat, message, { mine: false, settings });
   if (kind === 'incoming' && !chat.ignored) await autoReply({ connection, chat, isNew, message, settings });
   if (kind === 'owner' && !(await runChatCommand({ connection, chat, message, settings }))) {
     await pauseAfterReply(await markAnswered(chat), settings);
+    await rememberText(connection, chat, message, { mine: true, settings });
     await logMessage(connection, chat, message, { mine: true, settings });
   }
 }

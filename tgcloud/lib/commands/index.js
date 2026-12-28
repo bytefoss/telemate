@@ -1,4 +1,6 @@
 import { features, findFeature } from '../features/index.js';
+import { BOT_COMMANDS } from '../settings/definitions.js';
+import { aiCommands } from './ai.js';
 import { delnote, filter, filters, get, notes, save, stop } from './answers.js';
 import { afk, back, help, pause, resume, status } from './control.js';
 import { information, tl } from './information.js';
@@ -15,7 +17,8 @@ import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois }
  *   quiet     the result never appears in a connected chat, only in the bot chat
  *   sends     its purpose is to send something, so the "private" result style does not apply
  *   slow      asks another service, so it runs in a task
- *   requires  hidden until the owner stored the key of this service
+ *   requires  hidden until the owner stored the key of this service; 'ai' is the chosen AI
+ *   menu      menu(context) is shown in the bot chat when nothing follows the command
  *   run       gets { where, ownerId, connection, chat, settings, args, input, replied, message, usage }
  *             and returns { text, entities?, reply_markup?, private?, deleteAfter? }, { reply, after? },
  *             { request } or, for a mistake, { error }. `chat` is null in the bot chat without
@@ -26,7 +29,7 @@ export const commands = [
   help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, hours, rules, faq, log, key, cancel,
   approve, tapprove, disapprove, mute, ignore, save, get, notes, delnote, filter, filters, stop,
   people, tag, memo, stage, orders, catalogue, bookings, book, forms, form, followup,
-  schedule, sdm, del, purge, purgeme, sed, poll, button, location, ...games, tl,
+  schedule, sdm, del, purge, purgeme, sed, poll, button, location, ...games, tl, ...aiCommands,
   ...information, id, whois, json, history,
 ];
 
@@ -44,7 +47,9 @@ const customCommands = (settings) => settings.get('commands.custom')
 export function availableCommands(settings, where, keys = []) {
   return [...commands, ...customCommands(settings)].filter((command) => {
     if (command.where && command.where !== where) return false;
-    if (command.requires && !keys.includes(command.requires)) return false;
+    if (where === 'bot' && BOT_COMMANDS.includes(command.name)) return true;
+    const service = command.requires === 'ai' ? settings.get('ai.provider') : command.requires;
+    if (service && !keys.includes(service)) return false;
     const feature = features.find((f) => f.commands?.includes(command.name)) ?? findFeature('messaging');
     // "Commands in chats" is only about chats. The other features switch their commands off everywhere.
     return (where === 'bot' && feature.id === 'messaging') || settings.get(`${feature.id}.enabled`);

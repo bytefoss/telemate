@@ -16,14 +16,17 @@ export const help = {
   async run({ where, ownerId, settings, args }) {
     const keys = await secretNames(ownerId);
     const prefix = where === 'chat' ? settings.get('command_prefix') : '/';
-    const line = ({ name, custom }) => {
-      const example = custom ? '' : t(`example.${name}`);
+    const line = ({ name, custom }, withExample = true) => {
+      const example = custom || !withExample ? '' : t(`example.${name}`);
       return `${prefix}${name}${example && ` ${example}`} - ${t(custom ? 'command_custom' : `command.${name}`)}`;
     };
     const one = args && findCommand(args.toLowerCase().replace(prefix, ''), settings, where, keys);
     if (one) return { text: line(one) };
-    const lines = availableCommands(settings, where, keys).map(line).join('\n');
-    return { text: `${lines}\n\n${t(where === 'chat' ? 'help_chat' : 'help_bot')}` };
+    const list = availableCommands(settings, where, keys);
+    const note = t(where === 'chat' ? 'help_chat' : 'help_bot');
+    const full = [...list.map((command) => line(command)), '', note].join('\n');
+    // Too long for one message: without examples, which "help <command>" still shows.
+    return { text: full.length <= 4096 ? full : [...list.map((command) => line(command, false)), '', t('help_example'), note].join('\n') };
   },
 };
 

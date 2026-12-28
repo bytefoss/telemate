@@ -46,4 +46,6 @@ export const ml = {
   booking_reminder: 'ഓർമ്മപ്പെടുത്തൽ: {booking}',
   button_book: 'ബുക്ക് ചെയ്യുക',
   button_unbook: '{booking} റദ്ദാക്കുക',
+  ai_notice: '{owner_name} എന്നയാളുടെ സഹായി സ്വയം അയച്ച മറുപടി.',
+  ai_fallback: 'ഇതിന് എനിക്ക് മറുപടി പറയാൻ കഴിയില്ല. {owner_name} സമയം കിട്ടുമ്പോൾ മറുപടി തരും.',
 };

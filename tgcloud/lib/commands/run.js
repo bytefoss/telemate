@@ -27,6 +27,7 @@ async function execute(command, context) {
 /** Runs the command and shows the result, now or, when it is slow, in a task. */
 async function perform(command, call, context, queued = false) {
   const { where, args, message } = call;
+  if (command.menu && where === 'bot' && !args) return showInBot(command, await command.menu(context), context);
   if (command.slow && !queued) {
     try {
       await tasks.enqueue('runCommand', call);
@@ -34,7 +35,7 @@ async function perform(command, call, context, queued = false) {
       logError(`command ${command.name}`, error);
       await notifyOwner({ userChatId: context.ownerId }, t('command_failed', { name: command.name }));
     }
-    return;
+    return undefined;
   }
   const replied = message.reply_to_message;
   const example = command.custom ? '' : t(`example.${command.name}`);
@@ -45,7 +46,7 @@ async function perform(command, call, context, queued = false) {
     usage: t('usage', { usage: `${prefix}${command.name} ${target}${example}`.trim() }),
   };
   const result = await execute(command, full);
-  await (where === 'chat' ? showInChat : showInBot)(command, result, full);
+  return (where === 'chat' ? showInChat : showInBot)(command, result, full);
 }
 
 async function requestOf(result, { connection, chat, message, settings, ownerId }) {

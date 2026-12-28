@@ -1,10 +1,10 @@
 import { db, kv } from 'sdk';
-import { and, eq, gt, inArray, isNotNull, lt, lte, sql } from 'sdk/db';
-import { chats, connections, messages } from '../../schema.js';
+import { and, eq, gt, inArray, lt, sql } from 'sdk/db';
+import { chats, connections, messages, texts } from '../../schema.js';
 import { languageOf, t } from '../locales/index.js';
 import { loadSettings } from '../settings/index.js';
 import { describeBooking, getBooking } from './bookings.js';
-import { getChat } from './chats.js';
+import { getChat, waitingChats } from './chats.js';
 import { getConnection } from './connections.js';
 import { claimJob, dueJobs, finishJob, releaseJob, scheduledSends } from './jobs.js';
 import { logError } from './log.js';
@@ -13,6 +13,7 @@ import { notifyOwner } from './notify.js';
 import { isOwner } from './owner.js';
 import { requireRight } from './rights.js';
 import { deleteAsOwner, sendAsOwner } from './send.js';
+import { TEXT_DAYS } from './texts.js';
 import { formatDate, formatMoment, formatTime, inHours, localTime, nextClock, now, parseClock } from './time.js';
 
 const JOBS_PER_RUN = 20;
@@ -103,10 +104,6 @@ async function runBooking(job) {
 const runners = { send: runSend, delete: runDelete, booking: runBooking };
 
 // --- reminders and the daily summary ----------------------------------------
-const waitingFor = (connection, since) => db.select().from(chats).where(and(
-  eq(chats.connectionId, connection.id), isNotNull(chats.waitingSince), lte(chats.waitingSince, since), eq(chats.ignored, false),
-)).orderBy(chats.waitingSince).limit(100).all();
-
 function describe(people, timeZone) {
   const lines = people.slice(0, PEOPLE_SHOWN).map((chat) => `- ${chat.name}, ${t('since', { time: formatMoment(chat.waitingSince, timeZone) })}`);
   if (people.length > PEOPLE_SHOWN) lines.push(t('and_more', { count: people.length - PEOPLE_SHOWN }));
@@ -120,7 +117,7 @@ async function remind(connection) {
   const settings = await loadSettings(connection.ownerId);
   const [timeZone, schedule] = [settings.get('timezone'), settings.get('reminders.schedule')];
   if (!settings.get('reminders.enabled') || (schedule && !inHours(now(), timeZone, schedule))) return;
-  const people = (await waitingFor(connection, now() - settings.get('reminders.hours') * 3600)).filter((chat) => !chat.reminded);
+  const people = (await waitingChats(connection, now() - settings.get('reminders.hours') * 3600)).filter((chat) => !chat.reminded);
   if (!people.length) return;
   if (!(await notifyOwner(connection, t('reminder', { people: describe(people, timeZone) }), panels(people)))) return;
   await db.update(chats).set({ reminded: true }).where(inArray(chats.id, people.map((chat) => chat.id))).run();
@@ -138,7 +135,7 @@ async function summarise(connection) {
   const day = now() - 86400;
   const newPeople = await db.select().from(chats)
     .where(and(eq(chats.connectionId, connection.id), gt(chats.firstSeenAt, day), eq(chats.ignored, false))).limit(100).all();
-  const waiting = await waitingFor(connection, now());
+  const waiting = await waitingChats(connection, now());
   const planned = (await scheduledSends(connection.ownerId)).filter((job) => job.runAt < now() + 86400);
   const lines = [
     newPeople.length && t('summary_new', { count: newPeople.length, names: newPeople.slice(0, PEOPLE_SHOWN).map((chat) => chat.name).join(', ') }),
@@ -152,6 +149,7 @@ async function summarise(connection) {
 // --- retention --------------------------------------------------------------
 async function cleanUp() {
   await db.delete(messages).where(lt(messages.sentAt, now() - DELETABLE)).run();
+  await db.delete(texts).where(lt(texts.sentAt, now() - TEXT_DAYS * 86400)).run();
   for (const { id, ownerId } of await db.select().from(connections).all()) {
     const settings = await loadSettings(ownerId);
     const before = (name) => now() - settings.get(name) * 86400;

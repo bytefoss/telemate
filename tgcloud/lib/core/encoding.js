@@ -6,27 +6,37 @@ function utf8(text) {
 }
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const VALUES = Object.fromEntries([...ALPHABET].map((char, i) => [char.charCodeAt(0), i]));
 
-export function base64Encode(text) {
-  const bytes = utf8(text);
+export function base64Encode(input) {
+  const bytes = typeof input === 'string' ? utf8(input) : input;
   let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
-    const [a, b = 0, c = 0] = bytes.subarray(i, i + 3);
-    const bits = (a << 16) | (b << 8) | c;
-    out += [18, 12, 6, 0].map((shift, n) => (i + n > bytes.length ? '=' : ALPHABET[(bits >> shift) & 63])).join('');
+    const bits = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2]; // a missing byte counts as 0
+    out += ALPHABET[bits >> 18] + ALPHABET[(bits >> 12) & 63]
+      + (i + 1 < bytes.length ? ALPHABET[(bits >> 6) & 63] : '=') + (i + 2 < bytes.length ? ALPHABET[bits & 63] : '=');
   }
   return out;
 }
 
-/** Text, or null when the input is not base64 or not UTF-8 text. */
-export function base64Decode(input) {
+/** Bytes, or null when the input is not base64. */
+export function base64Bytes(input) {
   const text = input.replace(/\s/g, '').replace(/=+$/, '');
   if (!/^[A-Za-z0-9+/]*$/.test(text) || text.length % 4 === 1) return null;
-  let bits = '';
-  for (const char of text) bits += ALPHABET.indexOf(char).toString(2).padStart(6, '0');
-  const bytes = bits.match(/.{8}/g) ?? [];
+  const bytes = new Uint8Array(Math.floor(text.length * 3 / 4));
+  let bits = 0;
+  for (let i = 0, at = 0; i < text.length; i++) {
+    bits = (bits << 6) | VALUES[text.charCodeAt(i)];
+    if (i % 4) bytes[at++] = bits >> (6 - 2 * (i % 4));
+  }
+  return bytes;
+}
+
+/** Text, or null when the input is not base64 or not UTF-8 text. */
+export function base64Decode(input) {
+  const bytes = base64Bytes(input);
   try {
-    return decodeURIComponent(bytes.map((byte) => `%${parseInt(byte, 2).toString(16).padStart(2, '0')}`).join(''));
+    return bytes && decodeURIComponent([...bytes].map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join(''));
   } catch {
     return null;
   }

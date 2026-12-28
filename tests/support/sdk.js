@@ -98,6 +98,9 @@ export const api = new Proxy({}, {
   },
 });
 
+export class InputFile { constructor(bytes, name, { type } = {}) { Object.assign(this, { bytes, name, type }); } }
+export class FormData { fields = []; append(name, value) { this.fields.push([name, value]); } }
+
 // --- tasks ----------------------------------------------------------------
 export const queued = [];
 export const tasks = {
@@ -113,7 +116,7 @@ export async function fetch(url, options = {}) {
   fetched.push({ url, options });
   const hit = Object.keys(web).find((part) => url.includes(part));
   if (!hit) throw new TypeError(`unexpected request to ${url}`);
-  const value = web[hit];
+  const value = typeof web[hit] === 'function' ? await web[hit]() : web[hit];
   if (value instanceof Error) throw value;
   const { status = 200, body = value, url: finalUrl = url } = 'status' in value || 'url' in value ? value : {};
   return { status, ok: status >= 200 && status < 300, url: finalUrl, json: async () => body, text: async () => JSON.stringify(body) };

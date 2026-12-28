@@ -8,6 +8,7 @@ import businessDeleted from '../../tgcloud/handlers/deleted_business_messages.js
 import businessEdited from '../../tgcloud/handlers/edited_business_message.js';
 import callbackQuery from '../../tgcloud/handlers/callback_query.js';
 import message from '../../tgcloud/handlers/message.js';
+import aiReply from '../../tgcloud/tasks/aiReply.js';
 import retrySend from '../../tgcloud/tasks/retrySend.js';
 import runCommand from '../../tgcloud/tasks/runCommand.js';
 import sendLog from '../../tgcloud/tasks/sendLog.js';
@@ -53,7 +54,7 @@ export const tick = (seconds) => mock.timers.tick(seconds * 1000);
 export const cron = () => tickTask({}, { task: { name: 'tick' } });
 /** Runs everything in the task queue once. */
 export async function runTasks() {
-  for (const { name, input } of sdk.queued.splice(0)) await { retrySend, runCommand, sendLog }[name](input);
+  for (const { name, input } of sdk.queued.splice(0)) await { aiReply, retrySend, runCommand, sendLog }[name](input);
 }
 export const clock = () => Math.floor(Date.now() / 1000);
 

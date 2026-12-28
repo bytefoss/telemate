@@ -128,16 +128,17 @@ test('the end of an away period can come first or last, as a duration or a clock
 
 test('help fits in one message with every feature on, in both places', async () => {
   const { availableCommands } = await import('../tgcloud/lib/commands/index.js');
-  reset({ translate: { enabled: true }, history: { enabled: true } });
+  reset({ translate: { enabled: true }, history: { enabled: true }, ai: { enabled: true }, ai_tools: { enabled: true } });
   await connect();
-  await botChat('/key omdb x');
+  const keys = ['omdb', 'anthropic', 'openai', 'elevenlabs', 'photoroom'];
+  for (const key of keys) await botChat(`/key ${key} x`);
   for (const ask of [() => botChat('/help'), () => ownerSays('.help')]) {
     await ask();
     const { text } = notices().at(-1);
     assert.ok(text.length < 4096, String(text.length));
-    assert.match(text, /history/);
+    assert.match(text, /history[\s\S]*\n\n/);
   }
-  assert.ok(availableCommands(await loadSettings(1), 'bot', ['omdb']).length <= 100);
+  assert.ok(availableCommands(await loadSettings(1), 'bot', keys).length <= 100);
 });
 
 test('every text used in the code exists', async () => {

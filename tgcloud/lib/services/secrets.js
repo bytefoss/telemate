@@ -3,7 +3,13 @@ import { eq } from 'sdk/db';
 import { secrets } from '../../schema.js';
 
 // Services that need a key, with where to get one.
-export const KEYED = { omdb: 'https://www.omdbapi.com/apikey.aspx' };
+export const KEYED = {
+  omdb: 'https://www.omdbapi.com/apikey.aspx',
+  anthropic: 'https://platform.claude.com',
+  openai: 'https://platform.openai.com/api-keys',
+  elevenlabs: 'https://elevenlabs.io',
+  photoroom: 'https://docs.photoroom.com/getting-started/introduction',
+};
 
 const keyOf = (ownerId, service) => `${ownerId}/${service}`;
 
