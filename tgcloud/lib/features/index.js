@@ -1,7 +1,7 @@
 import { choice, flag, hours, words } from '../settings/types.js';
 import { ai, aiTools } from './ai.js';
 import away from './away.js';
-import { games, history, information, log, messaging, reminders, summary, translate } from './declared.js';
+import { games, history, information, log, messaging, reminders, stats, summary, translate } from './declared.js';
 import faq from './faq.js';
 import filter from './filter.js';
 import hoursFeature from './hours.js';
@@ -40,7 +40,7 @@ const common = ({ automatic, strangers, schedule, preset = {} }) => ({
 
 export const features = [
   human, keywords, forms, orders, bookings, faq, filter, ai, away, hoursFeature, welcome,
-  urgent, reminders, summary, people, messaging, information, games, aiTools, translate, history, log,
+  urgent, reminders, summary, stats, people, messaging, information, games, aiTools, translate, history, log,
 ].map((feature) => {
   const settings = Object.fromEntries(Object.entries({ ...common(feature), ...feature.settings })
     .map(([name, definition]) => [`${feature.id}.${name}`, definition]));

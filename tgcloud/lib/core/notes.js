@@ -14,8 +14,9 @@ export const getNote = (ownerId, id) =>
 
 export async function saveNote(ownerId, rawName, reply) {
   const name = rawName.toLowerCase();
-  await db.insert(notes).values({ key: keyOf(ownerId, name), ownerId, name, reply })
-    .onConflictDoUpdate({ target: notes.key, set: { reply } }).run();
+  const [note] = await db.insert(notes).values({ key: keyOf(ownerId, name), ownerId, name, reply })
+    .onConflictDoUpdate({ target: notes.key, set: { reply } }).returning();
+  return note;
 }
 export const setFaq = (note, faq) => db.update(notes).set({ faq }).where(eq(notes.id, note.id)).run();
 export const deleteNote = (note) => db.delete(notes).where(eq(notes.id, note.id)).run();

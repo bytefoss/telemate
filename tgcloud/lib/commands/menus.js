@@ -2,10 +2,12 @@ import { api } from 'sdk';
 import { findChat } from '../core/chats.js';
 import { logError } from '../core/log.js';
 import { t } from '../locales/index.js';
+import { report } from '../core/stats.js';
+import { createMode } from '../settings/modes.js';
 import { chatPanel } from '../ui/chatpanel.js';
 import { findFeature } from '../features/index.js';
 import { deleteSecret, KEYED, saveSecret, secretNames } from '../services/secrets.js';
-import { featurePage, featuresPage, homePage, modesPage, setupPage } from '../ui/menu.js';
+import { featurePage, exportPage, featuresPage, homePage, modesPage, setupPage } from '../ui/menu.js';
 import { faqPage } from '../ui/notes.js';
 import { status } from './control.js';
 import { availableCommands } from './index.js';
@@ -38,7 +40,30 @@ async function publishCommands(ownerId, commands) {
 }
 
 export const settingsMenu = { name: 'settings', where: 'bot', run: () => homePage() };
-export const mode = { name: 'mode', where: 'bot', run: ({ ownerId }) => modesPage(ownerId) };
+export const mode = {
+  name: 'mode',
+  where: 'bot',
+  async run({ ownerId, args, usage }) {
+    const [, name] = /^save\s+(.+)$/i.exec(args) ?? [];
+    if (args && !name) return { error: usage };
+    if (name) await createMode(ownerId, name);
+    return modesPage(ownerId);
+  },
+};
+export const exportMenu = { name: 'export', where: 'bot', run: () => exportPage() };
+export const stats = {
+  name: 'stats',
+  where: 'bot',
+  async run({ ownerId }) {
+    const { messages, people, replies, responseSeconds, rules, unanswered } = await report(ownerId, 7);
+    const lines = [
+      t('stats', { messages, people, replies, response: responseSeconds === null ? t('not_set') : t('minutes', { count: Math.round(responseSeconds / 60) }) }),
+      rules.length && `${t('stats_rules')}\n${rules.map((rule) => `- ${rule.name}: ${rule.count}`).join('\n')}`,
+      unanswered.length && `${t('stats_unanswered')}\n${unanswered.slice(0, 10).map((q) => `- ${q.person}: ${q.text.slice(0, 150)}`).join('\n')}`,
+    ];
+    return { text: lines.filter(Boolean).join('\n\n') };
+  },
+};
 export const featuresMenu = { name: 'features', where: 'bot', run: ({ ownerId }) => featuresPage(ownerId) };
 
 // Every command ends an unfinished edit, so this one only has to say so.

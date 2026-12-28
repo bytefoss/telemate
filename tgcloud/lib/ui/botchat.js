@@ -4,7 +4,7 @@ import { hasOwner, isOwner } from '../core/owner.js';
 import { clearState } from '../core/state.js';
 import { t } from '../locales/index.js';
 import { onLogChatShared } from './logmenu.js';
-import { answerPrompt } from './menu.js';
+import { answerPrompt, importPage, isImport } from './menu.js';
 
 export async function onBotMessage(message) {
   const { chat, from, text } = message;
@@ -17,6 +17,7 @@ export async function onBotMessage(message) {
 
   let page = null;
   if (message.chat_shared) page = await onLogChatShared(from.id, message.chat_shared);
+  else if (isImport(message.document)) page = await importPage(from.id, message.document);
   else if (text?.startsWith('/')) {
     await clearState('prompt', from.id);
     if (await runBotCommand(message)) return;

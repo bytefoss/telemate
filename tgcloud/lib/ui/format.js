@@ -14,6 +14,16 @@ export function settingLabel(name, { short = false } = {}) {
   return feature && !short ? `${t(`feature.${feature.id}.name`)}: ${label}` : label;
 }
 
+/** A setting as the Mini App shows it. */
+export function describeSetting(settings, name) {
+  const { type, options, template, min, max } = definitions[name];
+  const { value, source } = settings.explain(name);
+  return {
+    value, source, type, label: settingLabel(name, { short: true }), min, max, prompt: has(`prompt.${name}`) ? t(`prompt.${name}`) : undefined,
+    options: options?.map((option) => ({ value: option, label: t(`choice.${option}`) })), template: template && t(template),
+  };
+}
+
 export function formatValue(name, value) {
   if (value === null) return t('not_set');
   switch (definitions[name].type) {
@@ -21,6 +31,7 @@ export function formatValue(name, value) {
     case 'choice': return t(`choice.${value}`);
     case 'hours': return `${value.from}-${value.to}`;
     case 'words': return value.length ? value.join(', ') : t('empty');
+    case 'modes':
     case 'list': return Object.keys(value).length ? JSON.stringify(value) : t('empty');
     default: return String(value);
   }

@@ -7,6 +7,7 @@ import { getConnection } from './connections.js';
 import { logError } from './log.js';
 import { logMessage } from './messagelog.js';
 import { rememberMessage, rememberName } from './messages.js';
+import { count } from './stats.js';
 import { forgetTexts, rememberText } from './texts.js';
 import { now } from './time.js';
 
@@ -32,11 +33,17 @@ export async function onBusinessMessage(message) {
     logError('records', error); // replies matter more than bookkeeping
   }
 
+  if (kind === 'incoming') await count(connection.ownerId, settings, 'messages');
+  if (kind === 'incoming' && isNew) await count(connection.ownerId, settings, 'people');
   if (timer) await forgetTexts(chat);
   if (kind !== 'owner') await rememberText(connection, chat, message, { mine: false, settings });
   if (kind !== 'owner') await logMessage(connection, chat, message, { mine: false, settings });
   if (kind === 'incoming' && !chat.ignored) await autoReply({ connection, chat, isNew, message, settings });
   if (kind === 'owner' && !(await runChatCommand({ connection, chat, message, settings }))) {
+    if (chat.waitingSince) {
+      await count(connection.ownerId, settings, 'answered');
+      await count(connection.ownerId, settings, 'answer_seconds', Math.max(0, message.date - chat.waitingSince));
+    }
     await pauseAfterReply(await markAnswered(chat), settings);
     await rememberText(connection, chat, message, { mine: true, settings });
     await logMessage(connection, chat, message, { mine: true, settings });

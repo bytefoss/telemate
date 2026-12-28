@@ -1,7 +1,9 @@
 import { db } from 'sdk';
 import { eq, inArray } from 'sdk/db';
 import { settings } from '../../schema.js';
+import { t } from '../locales/index.js';
 import { definitions } from './definitions.js';
+import { MODES } from './ownmodes.js';
 import { flattenConfig } from './validate.js';
 
 export { configProblems } from './validate.js';
@@ -11,6 +13,7 @@ const scopeOf = ({ ownerId, chatId }) => (chatId ? `chat:${chatId}` : `owner:${o
 /**
  * Settings as they apply to one owner and, optionally, one chat (a `chats` row).
  * First valid value wins: chat, owner, config.js, mode preset, built-in default.
+ * mode() is the active mode as { id, name, base, values } and modes() lists all.
  * Pass `mode` to see what the settings would be in another mode.
  */
 export async function loadSettings(ownerId, chat, { mode } = {}) {
@@ -25,15 +28,25 @@ export async function loadSettings(ownerId, chat, { mode } = {}) {
     ['config', flattenConfig().values],
   ];
 
+  const modes = () => [
+    ...MODES.map((id) => ({ id, base: id, name: t(`choice.${id}`), values: {} })), ...explain('modes.custom').value,
+  ];
+  let active;
+  // A mode that was deleted counts as the first one.
+  const currentMode = () => (active ??= modes().find(({ id }) => id === (mode ?? explain('mode').value)) ?? modes()[0]);
+
   function explain(name) {
-    const { check, modes, default: fallback } = definitions[name];
+    const { check, modes: presets, default: fallback } = definitions[name];
     for (const [source, values] of layers) {
       if (Object.hasOwn(values, name) && check(values[name]) === null) return { value: values[name], source };
     }
-    const preset = modes?.[mode ?? explain('mode').value];
+    if (name === 'mode' || name === 'modes.custom') return { value: fallback, source: 'default' };
+    const { base, values } = currentMode();
+    const own = Object.hasOwn(values, name) && check(values[name]) === null;
+    const preset = own ? values[name] : presets?.[base];
     return preset === undefined ? { value: fallback, source: 'default' } : { value: preset, source: 'mode' };
   }
-  return { explain, get: (name) => explain(name).value };
+  return { explain, get: (name) => explain(name).value, mode: currentMode, modes };
 }
 
 /** Saves for `{ ownerId }` or `{ chatId }` (a `chats.id`). Throws when the value is invalid. */

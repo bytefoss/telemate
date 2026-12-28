@@ -1,6 +1,6 @@
 import { db, kv } from 'sdk';
 import { and, eq, gt, inArray, lt, sql } from 'sdk/db';
-import { chats, connections, messages, texts } from '../../schema.js';
+import { chats, connections, messages, questions, texts } from '../../schema.js';
 import { languageOf, t } from '../locales/index.js';
 import { loadSettings } from '../settings/index.js';
 import { describeBooking, getBooking } from './bookings.js';
@@ -13,6 +13,7 @@ import { notifyOwner } from './notify.js';
 import { isOwner } from './owner.js';
 import { requireRight } from './rights.js';
 import { deleteAsOwner, sendAsOwner } from './send.js';
+import { QUESTION_DAYS } from './stats.js';
 import { TEXT_DAYS } from './texts.js';
 import { formatDate, formatMoment, formatTime, inHours, localTime, nextClock, now, parseClock } from './time.js';
 
@@ -150,9 +151,12 @@ async function summarise(connection) {
 async function cleanUp() {
   await db.delete(messages).where(lt(messages.sentAt, now() - DELETABLE)).run();
   await db.delete(texts).where(lt(texts.sentAt, now() - TEXT_DAYS * 86400)).run();
+  await db.delete(questions).where(lt(questions.askedAt, now() - QUESTION_DAYS * 86400)).run();
   for (const { id, ownerId } of await db.select().from(connections).all()) {
     const settings = await loadSettings(ownerId);
     const before = (name) => now() - settings.get(name) * 86400;
+    const oldest = new Date(before('stats.days') * 1000).toISOString().slice(0, 10).replaceAll('-', '');
+    await db.run(sql`DELETE FROM stats WHERE owner_id = ${ownerId} AND day < ${Number(oldest)}`);
     const theirs = sql`chat_id IN (SELECT id FROM chats WHERE connection_id = ${id})`;
     await db.run(sql`DELETE FROM name_history WHERE replaced_at < ${before('history.days')} AND ${theirs}`);
     await db.run(sql`DELETE FROM log_entries WHERE sent_at < ${before('log.retention_days')} AND ${theirs}`);

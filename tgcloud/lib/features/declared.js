@@ -45,6 +45,9 @@ export const reminders = {
 
 export const summary = { id: 'summary', settings: { time: clock('20:00') } };
 
+// The work is in lib/core/stats.js.
+export const stats = { id: 'stats', settings: { days: number(7, 365, 90) } };
+
 // The work is in lib/core/messagelog.js.
 export const log = {
   id: 'log',

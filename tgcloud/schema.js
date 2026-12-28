@@ -160,6 +160,29 @@ export const texts = table('texts', {
   sent: index('idx_texts_sent').on(t.sentAt),
 }));
 
+// Numbers per day, without any message text.
+export const stats = table('stats', {
+  key: text('key').primaryKey(), // "<owner id>/<day>/<name>"
+  ownerId: integer('owner_id').notNull(),
+  day: integer('day').notNull(), // 20270104, in the owner's timezone
+  name: text('name').notNull(), // 'messages', 'people', 'replies', 'rule:<word>', …
+  amount: integer('amount').notNull(),
+}, (t) => ({
+  owner: index('idx_stats_owner').on(t.ownerId, t.day),
+}));
+
+// Questions the AI had no answer to, kept for 30 days.
+export const questions = table('questions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  ownerId: integer('owner_id').notNull(),
+  chatId: integer('chat_id').notNull(), // chats.id
+  text: text('text').notNull(),
+  askedAt: integer('asked_at').notNull(),
+}, (t) => ({
+  owner: index('idx_questions_owner').on(t.ownerId),
+  chat: index('idx_questions_chat').on(t.chatId),
+}));
+
 // Keys of external services. Never log, export or show `value`.
 export const secrets = table('secrets', {
   key: text('key').primaryKey(), // "<owner id>/<service>"

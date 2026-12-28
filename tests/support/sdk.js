@@ -14,6 +14,15 @@ export const db = drizzle(async (query, params, method) => {
   return { rows: method === 'get' ? rows[0] : rows };
 });
 
+// The platform's query builder has no joins.
+const select = db.select.bind(db);
+db.select = (...fields) => {
+  const builder = select(...fields);
+  const from = builder.from.bind(builder);
+  builder.from = (table) => Object.assign(from(table), { innerJoin: undefined, leftJoin: undefined, rightJoin: undefined, fullJoin: undefined, crossJoin: undefined });
+  return builder;
+};
+
 export function resetDatabase(tables) {
   sqlite = new DatabaseSync(':memory:');
   for (const table of tables) {
@@ -120,4 +129,12 @@ export async function fetch(url, options = {}) {
   if (value instanceof Error) throw value;
   const { status = 200, body = value, url: finalUrl = url } = 'status' in value || 'url' in value ? value : {};
   return { status, ok: status >= 200 && status < 300, url: finalUrl, json: async () => body, text: async () => JSON.stringify(body) };
+}
+
+export class EndpointError extends Error {
+  constructor(description, parameters) {
+    super(description);
+    if (typeof description !== 'string') throw new TypeError('description must be a string');
+    this.parameters = parameters;
+  }
 }

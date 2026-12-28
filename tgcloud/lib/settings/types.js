@@ -16,7 +16,7 @@ export const flag = (value, more) => ({
   type: 'flag', default: value, check: (v) => (typeof v === 'boolean' ? null : 'must be true or false'), ...more,
 });
 export const choice = (options, value, more) => ({ type: 'choice', options, default: value, check: oneOf(options), ...more });
-export const number = (min, max, value) => ({ type: 'number', default: value, check: whole(min, max) });
+export const number = (min, max, value) => ({ type: 'number', min, max, default: value, check: whole(min, max) });
 export const optionalText = (max, more) => ({
   type: 'text', default: null, check: (v) => (v === null ? null : string(max)(v)), ...more,
 });
@@ -79,6 +79,8 @@ function replyProblem(reply) {
     Array.isArray(row) && row.length && row.every((b) => !string(64)(b?.text) && isLink(b.url))));
   return buttonsOk ? null : 'buttons must be rows of { text, url } with http or https links';
 }
+
+export const noteProblem = ({ name, reply }) => (/^\S{1,32}$/.test(name) ? replyProblem(reply) : 'name must be one word of up to 32 characters');
 
 const tagsProblem = words([]).check;
 

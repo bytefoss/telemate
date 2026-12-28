@@ -4,7 +4,7 @@ import { aiCommands } from './ai.js';
 import { delnote, filter, filters, get, notes, save, stop } from './answers.js';
 import { afk, back, help, pause, resume, status } from './control.js';
 import { information, tl } from './information.js';
-import { cancel, faq, featuresMenu, hours, key, log, mode, rules, settingsMenu, start } from './menus.js';
+import { cancel, exportMenu, faq, featuresMenu, hours, key, log, mode, rules, settingsMenu, start, stats } from './menus.js';
 import { button, del, games, location, poll, purge, purgeme, schedule, sdm, sed } from './messages.js';
 import { book, bookings, catalogue, followup, form, forms, memo, orders, people, stage, tag } from './work.js';
 import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois } from './people.js';
@@ -26,7 +26,7 @@ import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois }
  *             `after` are changes to the chat once the reply was sent.
  */
 export const commands = [
-  help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, hours, rules, faq, log, key, cancel,
+  help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, hours, rules, faq, log, stats, exportMenu, key, cancel,
   approve, tapprove, disapprove, mute, ignore, save, get, notes, delnote, filter, filters, stop,
   people, tag, memo, stage, orders, catalogue, bookings, book, forms, form, followup,
   schedule, sdm, del, purge, purgeme, sed, poll, button, location, ...games, tl, ...aiCommands,

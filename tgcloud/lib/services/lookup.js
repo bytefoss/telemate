@@ -1,10 +1,11 @@
 import { cache, fetch, kv } from 'sdk';
 import { sha256 } from '../core/encoding.js';
+import { UserError } from '../core/errors.js';
 import { now } from '../core/time.js';
 import { t } from '../locales/index.js';
 
 /** A problem the owner can read. Anything else counts as a crash. */
-export class ServiceError extends Error {
+export class ServiceError extends UserError {
   name = 'ServiceError';
 }
 // What an answer of a service with the owner's key means.

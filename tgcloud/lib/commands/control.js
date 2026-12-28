@@ -94,7 +94,7 @@ export const status = {
       connection: t(connection ? allowed : 'status_disconnected'),
       replies: state.pause ? describe(state.pause) : t(settings.get('auto_reply.enabled') ? 'on' : 'off'),
       away: t(state.away ? 'on' : 'off'),
-      mode: t(`choice.${settings.get('mode')}`),
+      mode: settings.mode().name,
       time: formatTime(now(), settings.get('timezone')),
       timezone: settings.get('timezone'),
     });

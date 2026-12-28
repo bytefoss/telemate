@@ -37,6 +37,7 @@ export default {
     if (!rule) return null;
     return {
       reply: rule.reply,
+      counts: `rule:${rule.words[0].slice(0, 60)}`,
       cooldown: { key: `cooldown:rule:${chat.id}:${rule.id}`, seconds: rule.cooldown ?? DEFAULT_COOLDOWN },
     };
   },

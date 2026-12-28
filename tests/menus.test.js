@@ -1,7 +1,7 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calls } from 'sdk';
-import { definitions } from '../tgcloud/lib/settings/definitions.js';
+import { definitions, isManaged } from '../tgcloud/lib/settings/definitions.js';
 import { loadSettings, setSetting } from '../tgcloud/lib/settings/index.js';
 import { FRIEND, botChat, connect, notices, press, receive, reset, sent, setConfig, tick } from './support/helpers.js';
 
@@ -60,7 +60,7 @@ test('every menu page opens, has a way back and only leads to pages that work', 
     for (const d of data()) assert.ok(d.length <= 64);
     queue.push(...data());
   }
-  for (const name of Object.keys(definitions)) if (name !== 'mode' && definitions[name].type !== 'chat') assert.ok(seen.has(`menu:setting:${name}`), `${name} is reachable`);
+  for (const name of Object.keys(definitions)) if (name !== 'mode' && !isManaged(name)) assert.ok(seen.has(`menu:setting:${name}`), `${name} is reachable`);
 });
 
 test('a feature can be toggled and reset, and its page shows where the value came from', async () => {

@@ -9,6 +9,7 @@ import { getConnection } from './connections.js';
 import { notifyOwner } from './notify.js';
 import { toRequest, variables } from './reply.js';
 import { sendAsOwner } from './send.js';
+import { count, rememberQuestion } from './stats.js';
 import { getState } from './state.js';
 import { recentTexts } from './texts.js';
 import { formatDate, formatTime, now } from './time.js';
@@ -97,7 +98,10 @@ export async function aiReply(input) {
   const after = await open(input); // the owner may have answered while the AI was thinking
   if (after) await (after.settings.get('ai.replies') === 'auto' && !input.again ? reply : suggest)(after, input, answer);
   if (problem) await reportProblem(connection, problem);
-  else if (after && !answer) await notifyOwner(connection, t('ai_unanswered', { name: after.chat.name, question: after.question.slice(0, 3000) }));
+  else if (after && !answer) {
+    await rememberQuestion(connection.ownerId, after.chat, after.settings, after.question);
+    await notifyOwner(connection, t('ai_unanswered', { name: after.chat.name, question: after.question.slice(0, 3000) }));
+  }
 }
 
 async function reportProblem(connection, problem) {
@@ -121,6 +125,7 @@ async function reply({ connection, chat, settings, state }, input, answer) {
   }
   const done = (await withinLimit(chat, settings)) && (await sendAsOwner(connection, chat, request));
   if (!done && !answer) await kv.delete(cooldown);
+  if (done) for (const name of ['replies', 'feature:ai']) await count(connection.ownerId, settings, name);
 }
 
 async function suggest({ connection, chat, question }, { chatRowId, messageId }, answer) {

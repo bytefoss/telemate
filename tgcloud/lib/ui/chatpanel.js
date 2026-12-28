@@ -79,7 +79,7 @@ async function recordPage(ownerId, chat) {
 
 const MUTE = 'auto_reply.enabled';
 const ALERT = 'urgent.everything';
-const actions = {
+export const actions = {
   panel: () => {},
   features: () => {},
   record: () => {},

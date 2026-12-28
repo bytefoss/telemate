@@ -1,6 +1,6 @@
 // Written out because the platform documents no crypto, btoa or TextEncoder.
 
-function utf8(text) {
+export function utf8(text) {
   const encoded = encodeURIComponent(text.toWellFormed());
   return Uint8Array.from(encoded.match(/%..|[^%]/g) ?? [], (c) => (c.length === 3 ? parseInt(c.slice(1), 16) : c.charCodeAt(0)));
 }
@@ -33,8 +33,10 @@ export function base64Bytes(input) {
 }
 
 /** Text, or null when the input is not base64 or not UTF-8 text. */
-export function base64Decode(input) {
-  const bytes = base64Bytes(input);
+export const base64Decode = (input) => utf8Decode(base64Bytes(input));
+
+/** Text, or null when the bytes are not UTF-8. */
+export function utf8Decode(bytes) {
   try {
     return bytes && decodeURIComponent([...bytes].map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join(''));
   } catch {

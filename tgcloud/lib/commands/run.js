@@ -8,7 +8,7 @@ import { requireRight } from '../core/rights.js';
 import { deleteAsOwner, sendAsOwner } from '../core/send.js';
 import { getState } from '../core/state.js';
 import { t } from '../locales/index.js';
-import { ServiceError } from '../services/lookup.js';
+import { UserError } from '../core/errors.js';
 import { secretNames } from '../services/secrets.js';
 import { loadSettings } from '../settings/index.js';
 import { findCommand, parseCommand } from './index.js';
@@ -18,7 +18,7 @@ async function execute(command, context) {
   try {
     return await command.run(context);
   } catch (error) {
-    if (error instanceof ServiceError) return { error: error.message };
+    if (error instanceof UserError) return { error: error.message };
     logError(`command ${command.name}`, error);
     return { error: t('command_failed', { name: command.name }) };
   }

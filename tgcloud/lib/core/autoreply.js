@@ -11,6 +11,7 @@ import { findNotes } from './notes.js';
 import { notifyOwner } from './notify.js';
 import { toRequest, variables } from './reply.js';
 import { sendAsOwner } from './send.js';
+import { count } from './stats.js';
 import { getState } from './state.js';
 import { inHours, now } from './time.js';
 import { continueFlow } from './work.js';
@@ -74,6 +75,8 @@ export async function autoReply({ connection, chat, isNew, message, settings }) 
       if (!(await withinLimit(chat, settings))) return;
       if (await sendAsOwner(connection, chat, toRequest(plan.reply, { ...variables(context), ...plan.vars }))) {
         if (plan.after) await context.update(plan.after);
+        await count(connection.ownerId, settings, 'replies');
+        await count(connection.ownerId, settings, plan.counts ?? `feature:${feature.id}`);
         return;
       }
       if (seconds) await kv.delete(key);

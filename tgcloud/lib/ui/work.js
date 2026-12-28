@@ -67,15 +67,19 @@ async function tell(chatRowId, write) {
   await sendAsOwner(connection, chat, { method: 'sendMessage', params: { text: write(languageOf(settings, chat)) } }, { manual: true });
 }
 
-async function setStatus(ownerId, id, index) {
+/** Sets one of the owner's statuses and tells the person. False when there is no such request or status. */
+export async function changeStatus(ownerId, id, status) {
   const request = await getRequest(ownerId, id);
-  const status = (await loadSettings(ownerId)).get('orders.statuses')[index];
-  if (!request || !status) return null;
+  if (!request || !(await loadSettings(ownerId)).get('orders.statuses').includes(status)) return false;
   if (request.status !== status) {
     await setRequestStatus(request, status);
     await tell(request.chatId, (lang) => t('request_status', { title: request.title, status }, lang));
   }
-  return requestPage(ownerId, id);
+  return true;
+}
+async function setStatus(ownerId, id, index) {
+  const status = (await loadSettings(ownerId)).get('orders.statuses')[index];
+  return (await changeStatus(ownerId, id, status)) ? requestPage(ownerId, id) : null;
 }
 
 // --- bookings -----------------------------------------------------------------------
@@ -102,12 +106,16 @@ async function bookingPage(ownerId, id, asking) {
   ]);
 }
 
-async function cancelByOwner(ownerId, id) {
+/** Cancels a booking and tells the person. */
+export async function cancelAndTell(ownerId, id) {
   const booking = await cancelForOwner(ownerId, id);
   if (booking) {
     const timeZone = (await loadSettings(ownerId)).get('timezone');
     await tell(booking.chatId, (lang) => t('booking_cancelled', { booking: describeBooking(booking, timeZone) }, lang));
   }
+}
+async function cancelByOwner(ownerId, id) {
+  await cancelAndTell(ownerId, id);
   return bookingPage(ownerId, id);
 }
 

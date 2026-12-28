@@ -1,3 +1,4 @@
+import { api } from 'sdk';
 import { activeConnection } from '../core/connections.js';
 import { toRequest, variables } from '../core/reply.js';
 import { clearState, readState, setState } from '../core/state.js';
@@ -6,7 +7,11 @@ import { startAway } from '../core/away.js';
 import { featureOf, features, findFeature } from '../features/index.js';
 import { has, t } from '../locales/index.js';
 import { secretNames } from '../services/secrets.js';
-import { definitions, groups } from '../settings/definitions.js';
+import { applyMode, previewMode } from '../settings/modes.js';
+import { describeImport, applyImport, EXPORTS, MAX_IMPORT, readImport, sendExport } from '../core/transfer.js';
+import { UserError } from '../core/errors.js';
+import { definitions, groups, isManaged } from '../settings/definitions.js';
+import { MODES } from '../settings/ownmodes.js';
 import { loadSettings, resetSetting, setSetting } from '../settings/index.js';
 import { parseInput } from '../settings/types.js';
 import { backTo, button, formatValue, page, settingLabel, shorten } from './format.js';
@@ -15,9 +20,8 @@ import { workActions } from './work.js';
 import { faqPage, noteActions, noteOf } from './notes.js';
 
 const PROMPT_SECONDS = 600;
-const MODES = definitions.mode.options;
 
-const people = (settings) => t(`people.${settings.get('mode')}`);
+const people = (settings) => t(`people.${settings.mode().base}`);
 
 export const homePage = () => page(t('menu_home'), [
   ...Object.keys(groups).map((group) => [button(t(`group.${group}`), `group:${group}`)]),
@@ -25,7 +29,7 @@ export const homePage = () => page(t('menu_home'), [
 ]);
 
 const groupPage = (group) => page(t(`group.${group}`), [
-  ...groups[group].map((name) => [button(settingLabel(name), name === 'mode' ? 'modes' : `setting:${name}`)]),
+  ...groups[group].filter((name) => !isManaged(name)).map((name) => [button(settingLabel(name), name === 'mode' ? 'modes' : `setting:${name}`)]),
   backTo('home'),
 ]);
 
@@ -64,7 +68,7 @@ export async function featurePage(ownerId, { id, rights = [], settingNames }) {
     ...(['forms', 'orders', 'bookings'].includes(id) ? [[button(t(`menu_${id}_button`), id)]] : []),
     ...(id === 'ai' ? [[button(t('feature.ai_tools.name'), 'feature:ai_tools')]] : []),
     ...(id === 'log' ? logButtons() : []),
-    ...settingNames.filter((name) => definitions[name].type !== 'chat').map((name) => [button(settingLabel(name, { short: true }), `setting:${name}`)]),
+    ...settingNames.filter((name) => !isManaged(name)).map((name) => [button(settingLabel(name, { short: true }), `setting:${name}`)]),
     backTo(settings.get(`${id}.hidden`) ? 'more' : 'features'),
   ]);
 }
@@ -128,39 +132,26 @@ export async function answerPrompt(ownerId, text) {
 }
 
 // --- modes ------------------------------------------------------------------
-const modeButtons = (action) => MODES.map((mode) => [button(t(`choice.${mode}`), `${action}:${mode}`)]);
-
-export const setupPage = () => page(t('setup'), modeButtons('setup'));
+export const setupPage = () => page(t('setup'), MODES.map((mode) => [button(t(`choice.${mode}`), `setup:${mode}`)]));
 
 export async function modesPage(ownerId) {
-  const mode = (await loadSettings(ownerId)).get('mode');
-  return page(t('menu_modes', { mode: t(`choice.${mode}`) }), [...modeButtons('mode'), backTo('group:general')]);
+  const settings = await loadSettings(ownerId);
+  return page(t('menu_modes', { mode: settings.mode().name }), [...settings.modes().map(({ id, name }) => [button(name, `mode:${id}`)]), backTo('group:general')]);
 }
 
 async function modePreview(ownerId, mode) {
-  const before = await loadSettings(ownerId);
-  const after = await loadSettings(ownerId, null, { mode });
-  const changes = [];
-  const kept = [];
-  for (const [name, { modes, default: fallback }] of Object.entries(definitions)) {
-    if (!modes) continue;
-    const { value, source } = after.explain(name);
-    const old = before.get(name);
-    const line = `- ${settingLabel(name)}: `;
-    if (value !== old) changes.push(`${line}${shorten(formatValue(name, old), 60)} → ${shorten(formatValue(name, value), 60)}`);
-    else if (source !== 'mode' && source !== 'default' && value !== (modes[mode] ?? fallback)) kept.push(line + shorten(formatValue(name, value), 60));
-  }
+  const { name, changes, kept } = await previewMode(ownerId, mode);
   const lines = [
-    t('mode_preview', { mode: t(`choice.${mode}`) }),
-    changes.length ? `${t('mode_changes')}\n${changes.join('\n')}` : t('mode_no_changes'),
-    kept.length && `${t('mode_kept')}\n${kept.join('\n')}`,
+    t('mode_preview', { mode: name }),
+    changes.length ? `${t('mode_changes')}\n${changes.map(({ label, from, to }) => `- ${label}: ${shorten(from, 60)} → ${shorten(to, 60)}`).join('\n')}` : t('mode_no_changes'),
+    kept.length && `${t('mode_kept')}\n${kept.map(({ label, value }) => `- ${label}: ${shorten(value, 60)}`).join('\n')}`,
   ];
-  return page(lines.filter(Boolean).join('\n\n'), [[button(t('button_apply'), `apply:${mode}`)], backTo('modes')]);
+  return page(shorten(lines.filter(Boolean).join('\n\n'), 4000), [[button(t('button_apply'), `apply:${mode}`)], backTo('modes')]);
 }
 
 async function setupDone(ownerId, mode) {
-  await setSetting({ ownerId }, 'mode', mode);
-  return page(t('setup_done', { mode: t(`choice.${mode}`) }), [
+  await applyMode(ownerId, mode);
+  return page(t('setup_done', { mode: (await loadSettings(ownerId)).mode().name }), [
     ...['timezone', 'owner_name', 'welcome.text', 'away.text'].map((name) => [button(settingLabel(name), `setting:${name}`)]),
     [button(t('menu_features_button'), 'features')],
   ]);
@@ -171,6 +162,35 @@ async function startStatus(ownerId, index) {
   const settings = await loadSettings(ownerId);
   const name = Object.keys(settings.get('away.statuses'))[index];
   return name === undefined ? null : { text: await startAway(ownerId, settings, name) };
+}
+
+// --- files ------------------------------------------------------------------
+export const exportPage = () => page(t('export'), EXPORTS.map((what) => [button(t(`button_export_${what}`), `file:${what}`)]));
+
+async function exportFile(ownerId, what) {
+  await sendExport(ownerId, what);
+  return exportPage();
+}
+
+const readFile = async (fileId) => readImport(await api.getFileContent(fileId));
+export const isImport = (document) => /\.json$/i.test(document?.file_name ?? '') && (document.file_size ?? 0) <= MAX_IMPORT;
+
+/** Shows what a file would change. Only its ID is kept, and it is read again after the owner agreed. */
+export async function importPage(ownerId, { file_id: file }) {
+  try {
+    const data = await readFile(file);
+    await setState('import', ownerId, { until: now() + PROMPT_SECONDS, file });
+    return page(describeImport(data), [[button(t('button_import'), 'import_yes')], backTo('home')]);
+  } catch (error) {
+    if (error instanceof UserError) return { text: error.message };
+    throw error;
+  }
+}
+async function importNow(ownerId) {
+  const waiting = await readState('import', ownerId);
+  if (!waiting || !(await clearState('import', ownerId))) return null;
+  await applyImport(ownerId, await readFile(waiting.file));
+  return page(t('import_done'), [backTo('home')]);
 }
 
 // --- buttons ----------------------------------------------------------------
@@ -200,26 +220,37 @@ const modeActions = {
   setup: setupDone,
   mode: modePreview,
   async apply(ownerId, mode) {
-    await setSetting({ ownerId }, 'mode', mode);
+    await applyMode(ownerId, mode);
     return modesPage(ownerId);
   },
 };
-const pages = { home: homePage, features: featuresPage, more: morePage, modes: modesPage, faq: faqPage };
+const pages = { home: homePage, features: featuresPage, more: morePage, modes: modesPage, faq: faqPage, export: () => exportPage(), import_yes: importNow };
 
 /** The page a "menu:…" button leads to, or null when the button is not valid. */
 export async function onMenuPress(ownerId, data) {
+  try {
+    return await openPage(ownerId, data);
+  } catch (error) {
+    if (error instanceof UserError) return page(error.message, [backTo('home')]);
+    throw error;
+  }
+}
+
+async function openPage(ownerId, data) {
   const [action, subject = '', index] = data.split(':');
   await clearState('prompt', ownerId);
   if (Object.hasOwn(pages, action)) return pages[action](ownerId);
-  if (Object.hasOwn(settingActions, action) && Object.hasOwn(definitions, subject) && definitions[subject].type !== 'chat') {
+  if (Object.hasOwn(settingActions, action) && Object.hasOwn(definitions, subject) && !isManaged(subject)) {
     return settingActions[action](ownerId, subject, action === 'pick' ? Number(index) : undefined);
   }
-  if (Object.hasOwn(modeActions, action) && MODES.includes(subject)) return modeActions[action](ownerId, subject);
+  if (Object.hasOwn(modeActions, action) && !(await loadSettings(ownerId)).modes().some((mode) => mode.id === subject)) return null;
+  if (Object.hasOwn(modeActions, action)) return modeActions[action](ownerId, subject);
   if (Object.hasOwn(noteActions, action)) {
     const note = await noteOf(ownerId, subject);
     return note ? noteActions[action](note, ownerId) : null;
   }
   if (Object.hasOwn(workActions, action)) return workActions[action](ownerId, Number(subject), Number(index));
+  if (action === 'file') return exportFile(ownerId, subject);
   if (action === 'log') return onLogPress(ownerId, subject);
   if (action === 'away') return startStatus(ownerId, Number(subject));
   if (action === 'group' && Object.hasOwn(groups, subject)) return groupPage(subject);
