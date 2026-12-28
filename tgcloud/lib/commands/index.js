@@ -2,7 +2,7 @@ import { features, findFeature } from '../features/index.js';
 import { delnote, filter, filters, get, notes, save, stop } from './answers.js';
 import { afk, back, help, pause, resume, status } from './control.js';
 import { information, tl } from './information.js';
-import { cancel, faq, featuresMenu, hours, key, mode, rules, settingsMenu, start } from './menus.js';
+import { cancel, faq, featuresMenu, hours, key, log, mode, rules, settingsMenu, start } from './menus.js';
 import { button, del, games, location, poll, purge, purgeme, schedule, sdm, sed } from './messages.js';
 import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois } from './people.js';
 
@@ -21,7 +21,7 @@ import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois }
  *             a person, where `connection` may be null too. `input` is args or the text replied to.
  */
 export const commands = [
-  help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, hours, rules, faq, key, cancel,
+  help, afk, back, pause, resume, status, start, settingsMenu, mode, featuresMenu, hours, rules, faq, log, key, cancel,
   approve, tapprove, disapprove, mute, ignore, save, get, notes, delnote, filter, filters, stop,
   schedule, sdm, del, purge, purgeme, sed, poll, button, location, ...games, tl,
   ...information, id, whois, json, history,

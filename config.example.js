@@ -63,6 +63,19 @@ export const config = {
   // Remember earlier names and usernames of people for .history, for this many days.
   history: { enabled: false, days: 90 },
 
+  // Copies messages to a chat you choose with /log, which also tests it. Off by default. Tell
+  // people when you use it. Photos, videos, voice and round video messages are only mentioned:
+  // Telegram does not say which of them were sent to disappear, and those must not be kept.
+  log: {
+    enabled: false,
+    direction: 'both', // or 'incoming'
+    media: true, // files, audio, GIFs and stickers; false: text only
+    edits: true,
+    deletions: true,
+    silent: true, // no sound for log messages
+    retention_days: 7, // how long TeleMate keeps copies to show edits and deletions
+  },
+
   auto_reply: {
     enabled: true,
     // Send welcome and keyword replies to people you marked as known? Away messages

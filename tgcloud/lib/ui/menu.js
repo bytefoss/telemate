@@ -9,6 +9,7 @@ import { definitions, groups } from '../settings/definitions.js';
 import { loadSettings, resetSetting, setSetting } from '../settings/index.js';
 import { parseInput } from '../settings/types.js';
 import { backTo, button, formatValue, page, settingLabel, shorten } from './format.js';
+import { logButtons, onLogPress } from './logmenu.js';
 import { faqPage, noteActions, noteOf } from './notes.js';
 
 const PROMPT_SECONDS = 600;
@@ -40,6 +41,9 @@ export async function featuresPage(ownerId) {
 
 const morePage = async (ownerId) => page(t('menu_more'), [...(await featureList(ownerId, true)), backTo('features')]);
 
+const logPlace = (ownerId, chat) =>
+  (chat === null ? t('log_nowhere') : chat === ownerId ? t('log_here') : t('log_elsewhere', { id: chat }));
+
 export async function featurePage(ownerId, { id, rights = [], settingNames }) {
   const settings = await loadSettings(ownerId);
   const connection = await activeConnection(ownerId);
@@ -48,12 +52,14 @@ export async function featurePage(ownerId, { id, rights = [], settingNames }) {
   const lines = [
     `${t(`feature.${id}.name`)}: ${t(enabled ? 'on' : 'off')}`,
     t(`feature.${id}.about`, { people: people(settings) }),
+    id === 'log' && logPlace(ownerId, settings.get('log.chat')),
     missing.length && t('menu_missing_rights', { rights: missing.join(', ') }),
   ];
   return page(lines.filter(Boolean).join('\n\n'), [
     [button(t(enabled ? 'button_off' : 'button_on'), `toggle:${id}.enabled`)],
     ...(id === 'faq' ? [[button(t('menu_faq_button'), 'faq')]] : []),
-    ...settingNames.map((name) => [button(settingLabel(name, { short: true }), `setting:${name}`)]),
+    ...(id === 'log' ? logButtons() : []),
+    ...settingNames.filter((name) => definitions[name].type !== 'chat').map((name) => [button(settingLabel(name, { short: true }), `setting:${name}`)]),
     backTo(settings.get(`${id}.hidden`) ? 'more' : 'features'),
   ]);
 }
@@ -200,7 +206,7 @@ export async function onMenuPress(ownerId, data) {
   const [action, subject = '', index] = data.split(':');
   await clearState('prompt', ownerId);
   if (Object.hasOwn(pages, action)) return pages[action](ownerId);
-  if (Object.hasOwn(settingActions, action) && Object.hasOwn(definitions, subject)) {
+  if (Object.hasOwn(settingActions, action) && Object.hasOwn(definitions, subject) && definitions[subject].type !== 'chat') {
     return settingActions[action](ownerId, subject, action === 'pick' ? Number(index) : undefined);
   }
   if (Object.hasOwn(modeActions, action) && MODES.includes(subject)) return modeActions[action](ownerId, subject);
@@ -208,6 +214,7 @@ export async function onMenuPress(ownerId, data) {
     const note = await noteOf(ownerId, subject);
     return note ? noteActions[action](note, ownerId) : null;
   }
+  if (action === 'log') return onLogPress(ownerId, subject);
   if (action === 'away') return startStatus(ownerId, Number(subject));
   if (action === 'group' && Object.hasOwn(groups, subject)) return groupPage(subject);
   if (action === 'feature' && findFeature(subject)) return featurePage(ownerId, findFeature(subject));

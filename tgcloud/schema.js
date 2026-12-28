@@ -31,6 +31,9 @@ export const chats = table('chats', {
   waitingSince: integer('waiting_since'), // first message the owner has not answered
   reminded: boolean('reminded').notNull().default(false),
   alertedAt: integer('alerted_at'),
+  autoDelete: boolean('auto_delete').notNull().default(false), // an auto-delete timer was set
+  topicId: integer('topic_id'), // this person's topic in the log chat `topicChat`
+  topicChat: integer('topic_chat'),
 }, (t) => ({
   connection: index('idx_chats_connection').on(t.connectionId, t.chatId),
   waiting: index('idx_chats_waiting').on(t.connectionId, t.waitingSince),
@@ -96,6 +99,19 @@ export const nameHistory = table('name_history', {
 }, (t) => ({
   chat: index('idx_name_history_chat').on(t.chatId),
   replaced: index('idx_name_history_replaced').on(t.replacedAt),
+}));
+
+// Copies of messages, to show what was edited or deleted. Filled only while the log is on.
+export const logEntries = table('log_entries', {
+  key: text('key').primaryKey(), // "<chats.id>/<message id>"
+  chatId: integer('chat_id').notNull(), // chats.id
+  mine: boolean('mine').notNull(),
+  text: text('text').notNull(),
+  media: json('media'), // { type, file }, never for media that may disappear
+  sentAt: integer('sent_at').notNull(),
+}, (t) => ({
+  chat: index('idx_log_entries_chat').on(t.chatId),
+  sent: index('idx_log_entries_sent').on(t.sentAt),
 }));
 
 // Keys of external services. Never log, export or show `value`.

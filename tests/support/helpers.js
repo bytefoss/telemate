@@ -4,10 +4,13 @@ import { config } from './config.js';
 import * as schema from '../../tgcloud/schema.js';
 import businessConnection from '../../tgcloud/handlers/business_connection.js';
 import businessMessage from '../../tgcloud/handlers/business_message.js';
+import businessDeleted from '../../tgcloud/handlers/deleted_business_messages.js';
+import businessEdited from '../../tgcloud/handlers/edited_business_message.js';
 import callbackQuery from '../../tgcloud/handlers/callback_query.js';
 import message from '../../tgcloud/handlers/message.js';
 import retrySend from '../../tgcloud/tasks/retrySend.js';
 import runCommand from '../../tgcloud/tasks/runCommand.js';
+import sendLog from '../../tgcloud/tasks/sendLog.js';
 import tickTask from '../../tgcloud/tasks/tick.js';
 
 export const OWNER = { id: 1, is_bot: false, first_name: 'Olive' };
@@ -17,6 +20,8 @@ export const T0 = Date.UTC(2027, 0, 4, 6, 30) / 1000; // Monday 12:00 in Asia/Ko
 const handlers = {
   business_connection: businessConnection,
   business_message: businessMessage,
+  edited_business_message: businessEdited,
+  deleted_business_messages: businessDeleted,
   callback_query: callbackQuery,
   message,
 };
@@ -48,7 +53,7 @@ export const tick = (seconds) => mock.timers.tick(seconds * 1000);
 export const cron = () => tickTask({}, { task: { name: 'tick' } });
 /** Runs everything in the task queue once. */
 export async function runTasks() {
-  for (const { name, input } of sdk.queued.splice(0)) await { retrySend, runCommand }[name](input);
+  for (const { name, input } of sdk.queued.splice(0)) await { retrySend, runCommand, sendLog }[name](input);
 }
 export const clock = () => Math.floor(Date.now() / 1000);
 

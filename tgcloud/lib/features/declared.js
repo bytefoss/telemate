@@ -1,4 +1,4 @@
-import { clock, number } from '../settings/types.js';
+import { choice, clock, flag, number, savedChat } from '../settings/types.js';
 
 // Features without automatic replies. Their work is in lib/core/tick.js and lib/commands/.
 
@@ -44,3 +44,20 @@ export const reminders = {
 };
 
 export const summary = { id: 'summary', settings: { time: clock('20:00') } };
+
+// The work is in lib/core/messagelog.js.
+export const log = {
+  id: 'log',
+  perChat: true,
+  preset: { enabled: { default: false } },
+  settings: {
+    chat: savedChat(),
+    direction: choice(['both', 'incoming'], 'both'),
+    media: flag(true),
+    edits: flag(true),
+    deletions: flag(true),
+    topics: flag(false),
+    silent: flag(true),
+    retention_days: number(1, 90, 7),
+  },
+};

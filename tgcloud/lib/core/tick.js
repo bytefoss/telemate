@@ -138,8 +138,10 @@ async function summarise(connection) {
 async function cleanUp() {
   await db.delete(messages).where(lt(messages.sentAt, now() - DELETABLE)).run();
   for (const { id, ownerId } of await db.select().from(connections).all()) {
-    const before = now() - (await loadSettings(ownerId)).get('history.days') * 86400;
-    await db.run(sql`DELETE FROM name_history WHERE replaced_at < ${before}
-      AND chat_id IN (SELECT id FROM chats WHERE connection_id = ${id})`);
+    const settings = await loadSettings(ownerId);
+    const before = (name) => now() - settings.get(name) * 86400;
+    const theirs = sql`chat_id IN (SELECT id FROM chats WHERE connection_id = ${id})`;
+    await db.run(sql`DELETE FROM name_history WHERE replaced_at < ${before('history.days')} AND ${theirs}`);
+    await db.run(sql`DELETE FROM log_entries WHERE sent_at < ${before('log.retention_days')} AND ${theirs}`);
   }
 }

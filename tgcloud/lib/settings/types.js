@@ -39,6 +39,11 @@ export const hours = (value = null) => ({
   check: (v) => (v === null || (parseClock(v?.from) !== null && parseClock(v?.to) !== null) ? null : 'must look like 09:00-18:00'),
 });
 
+/** A chat ID. Chosen with buttons, so menus do not offer to type it. */
+export const savedChat = () => ({
+  type: 'chat', default: null, check: (v) => (v === null || (Number.isSafeInteger(v) && v !== 0) ? null : 'must be a chat ID'),
+});
+
 /** What the owner typed, as a value for `check`. Unreadable input is passed on for `check` to refuse. */
 export function parseInput({ type }, input) {
   const text = input.trim();

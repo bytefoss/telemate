@@ -3,6 +3,7 @@ import { runBotCommand } from '../commands/run.js';
 import { hasOwner, isOwner } from '../core/owner.js';
 import { clearState } from '../core/state.js';
 import { t } from '../locales/index.js';
+import { onLogChatShared } from './logmenu.js';
 import { answerPrompt } from './menu.js';
 
 export async function onBotMessage(message) {
@@ -15,7 +16,8 @@ export async function onBotMessage(message) {
   if (!isOwner(from.id)) return;
 
   let page = null;
-  if (text?.startsWith('/')) {
+  if (message.chat_shared) page = await onLogChatShared(from.id, message.chat_shared);
+  else if (text?.startsWith('/')) {
     await clearState('prompt', from.id);
     if (await runBotCommand(message)) return;
   } else page = await answerPrompt(from.id, text);

@@ -47,6 +47,7 @@ export const cancel = { name: 'cancel', where: 'bot', run: () => ({ text: t('can
 const featureMenu = (name, id) => ({ name, where: 'bot', run: ({ ownerId }) => featurePage(ownerId, findFeature(id)) });
 export const hours = featureMenu('hours', 'hours');
 export const rules = featureMenu('rules', 'keywords');
+export const log = featureMenu('log', 'log');
 export const faq = { name: 'faq', where: 'bot', run: ({ ownerId }) => faqPage(ownerId) };
 
 /** Stores the key of a service. The message with the key is deleted and the key never shown. */

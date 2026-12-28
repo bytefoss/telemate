@@ -1,10 +1,11 @@
 import { runChatCommand } from '../commands/run.js';
 import { loadSettings } from '../settings/index.js';
 import { autoReply } from './autoreply.js';
-import { markAnswered, touchChat, updateChat } from './chats.js';
+import { findChat, markAnswered, touchChat, updateChat } from './chats.js';
 import { classify } from './classify.js';
 import { getConnection } from './connections.js';
 import { logError } from './log.js';
+import { logMessage } from './messagelog.js';
 import { rememberMessage, rememberName } from './messages.js';
 import { now } from './time.js';
 
@@ -13,8 +14,15 @@ export async function onBusinessMessage(message) {
   if (!connection) return;
   const kind = classify(message, connection.ownerId);
   if (kind === 'ignore') return;
+  if (kind === 'automatic') {
+    const known = await findChat(connection.id, message.chat.id);
+    if (known) await logMessage(connection, known, message, { mine: true });
+    return;
+  }
 
-  const { chat, isNew, before } = await touchChat(connection, message, { incoming: kind !== 'owner', waiting: kind === 'incoming' });
+  const { chat: touched, isNew, before } = await touchChat(connection, message, { incoming: kind !== 'owner', waiting: kind === 'incoming' });
+  const timer = message.message_auto_delete_timer_changed;
+  const chat = timer ? await updateChat(touched, { autoDelete: timer.message_auto_delete_time > 0 }) : touched;
   const settings = await loadSettings(connection.ownerId, chat);
   try {
     if (settings.get('messaging.enabled')) await rememberMessage(chat, message.message_id, kind === 'owner', message.date);
@@ -23,9 +31,11 @@ export async function onBusinessMessage(message) {
     logError('records', error); // replies matter more than bookkeeping
   }
 
+  if (kind !== 'owner') await logMessage(connection, chat, message, { mine: false, settings });
   if (kind === 'incoming' && !chat.ignored) await autoReply({ connection, chat, isNew, message, settings });
   if (kind === 'owner' && !(await runChatCommand({ connection, chat, message, settings }))) {
     await pauseAfterReply(await markAnswered(chat), settings);
+    await logMessage(connection, chat, message, { mine: true, settings });
   }
 }
 

@@ -2,6 +2,7 @@ import { api, BotApiError, tasks } from 'sdk';
 import { t } from '../locales/index.js';
 import { addJob } from './jobs.js';
 import { logError } from './log.js';
+import { logMessage } from './messagelog.js';
 import { forgetMessages, rememberMessage } from './messages.js';
 import { notifyOwner } from './notify.js';
 import { requireRight } from './rights.js';
@@ -22,7 +23,7 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
   const { method, params } = request;
   const about = { name: chat.name, text: params.text ?? params.caption ?? t('no_text') };
   const target = { business_connection_id: connection.id, chat_id: chat.chatId };
-  const done = async (status, messageId) => {
+  const done = async (status, messageId, message) => {
     try {
       if (status === 'sent' && messageId) await rememberMessage(chat, messageId, true);
       if (deleteAfter) await addJob({ ownerId: connection.ownerId, chatId: chat.id, kind: 'delete', runAt: now() + deleteAfter, payload: { messageId } });
@@ -30,6 +31,7 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
       logError('after sending', error); // it was sent, so this must not look like a failure
       if (deleteAfter) await notifyOwner(connection, t('not_deleted', about));
     }
+    if (message) await logMessage(connection, chat, message, { mine: true, ours: true });
     return status;
   };
 
@@ -42,11 +44,11 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
     return false;
   }
   if (edit && method === 'sendMessage') {
-    if (await attemptCall('editMessageText', { ...target, message_id: edit, ...params })) return done('edited', edit);
+    if (await attemptCall('editMessageText', { ...target, message_id: edit, ...params })) return done('edited', edit, { message_id: edit, date: now(), ...params });
   }
   try {
     const message = await api[method]({ ...target, ...params });
-    return await done('sent', message?.message_id);
+    return await done('sent', message?.message_id, message && { date: now(), ...message, ...(params.text && { text: params.text }) });
   } catch (error) {
     if (!(error instanceof BotApiError)) throw error;
     const delay = error.parameters?.retry_after;

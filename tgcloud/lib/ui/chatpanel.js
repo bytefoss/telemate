@@ -29,10 +29,12 @@ export async function chatPanel(ownerId, chat) {
   };
 }
 
+const perChat = (feature) => feature.automatic || feature.perChat;
+
 /** Switches one feature on or off for this person only. */
 async function chatFeatures(ownerId, chat) {
   const settings = await loadSettings(ownerId, chat);
-  const rows = features.filter((feature) => feature.automatic).map(({ id }) => {
+  const rows = features.filter(perChat).map(({ id }) => {
     const { value, source } = settings.explain(`${id}.enabled`);
     const state = t(value ? 'on' : 'off');
     const label = source === 'chat' ? state : t('follows_settings', { state });
@@ -88,7 +90,7 @@ export async function onChatPress(ownerId, data) {
   if (connection?.ownerId !== ownerId) return null;
 
   if (featureId) {
-    if (!features.some((feature) => feature.automatic && feature.id === featureId)) return null;
+    if (!features.some((feature) => perChat(feature) && feature.id === featureId)) return null;
     await cycleFeature(ownerId, chat, featureId);
     return chatFeatures(ownerId, chat);
   }

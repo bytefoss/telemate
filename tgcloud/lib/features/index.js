@@ -1,6 +1,6 @@
 import { choice, flag, hours } from '../settings/types.js';
 import away from './away.js';
-import { games, history, information, messaging, reminders, summary, translate } from './declared.js';
+import { games, history, information, log, messaging, reminders, summary, translate } from './declared.js';
 import faq from './faq.js';
 import filter from './filter.js';
 import hoursFeature from './hours.js';
@@ -23,6 +23,7 @@ import welcome from './welcome.js';
  *
  * Features do not import the SDK: the context gives them notify(), findNotes() and update().
  * The config check runs in plain Node and loads them too.
+ *   perChat    true when it can be switched per person although it is not automatic
  *   rights     business rights it needs
  *   commands   names of the commands it switches on
  *   preset     changes to the settings every feature has
@@ -37,7 +38,7 @@ const common = ({ automatic, strangers, schedule, preset = {} }) => ({
 
 export const features = [
   keywords, faq, filter, away, hoursFeature, welcome,
-  urgent, reminders, summary, messaging, information, games, translate, history,
+  urgent, reminders, summary, messaging, information, games, translate, history, log,
 ].map((feature) => {
   const settings = Object.fromEntries(Object.entries({ ...common(feature), ...feature.settings })
     .map(([name, definition]) => [`${feature.id}.${name}`, definition]));
