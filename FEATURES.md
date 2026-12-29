@@ -156,7 +156,7 @@ Every text you write for other people can have headings, lists, tables, quotes, 
 
 To write to one person, open them in the Mini App and choose **Write a message**. It is sent now or at a time you give.
 
-Telegram allows formatted messages only from accounts with Telegram Premium. If Telegram refuses one, the person gets the text without formatting, and you are told why, at most once a day. Answers of the AI are plain text.
+Bold, links, quotes, code, hidden text and buttons work with every account. Telegram allows headings, lists, tables, pictures and maps in a text only from accounts with Telegram Premium, so the editor offers them only if you have it. A text that uses them anyway reaches people in a simpler version, and you are told why. Answers of the AI are plain text.
 
 ### Opening hours
 
