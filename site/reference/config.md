@@ -46,6 +46,8 @@ The settings tables in this guide show a name such as `away.text`. In the file, 
 away: { text: 'Back soon!' },
 ```
 
+A text can also be `{ html: '…' }`, for [formatted messages](/features/rich-messages#use-html).
+
 The file `config.example.js` in the project explains every option in a comment.
 
 ## After a change

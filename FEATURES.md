@@ -150,6 +150,14 @@ Save texts you send often, and send them with a short command.
 
 Choose in `/faq` which answers people may open themselves. When someone sends `faq`, `help` or `menu`, they get buttons with those answers. Typing the exact name of one works too. Files can only be saved from your own messages.
 
+### Formatted messages
+
+Every text you write for other people can have headings, lists, tables, quotes, pictures, fold-out parts and links. Write it in the editor of the Mini App and tap **Send me a test** to see it in your bot chat. `.save`, `.filter`, `.schedule`, `.followup`, `.sdm` and `.button` keep the formatting you give a text in Telegram, except pictures.
+
+To write to one person, open them in the Mini App and choose **Write a message**. It is sent now or at a time you give.
+
+Telegram allows formatted messages only if your own account can send them. If Telegram refuses one, the person gets the text without formatting, and you are told why, at most once a day. Answers of the AI are plain text.
+
 ### Opening hours
 
 Set your week with `/hours`, for example:

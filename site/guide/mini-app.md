@@ -20,7 +20,7 @@ Your status, who is waiting for a reply, and the last seven days.
 
 ## People
 
-Everyone who wrote to you, with a search. Tap a person to mark them as known, mute or ignore them, add tags and notes, or [change settings only for them](/guide/person).
+Everyone who wrote to you, with a search. Tap a person to [write to them](/features/rich-messages#write-to-one-person), mark them as known, mute or ignore them, add tags and notes, or [change settings only for them](/guide/person).
 
 <div class="shot-row">
 <Shot app name="app-people" alt="The list of people with a search box" />

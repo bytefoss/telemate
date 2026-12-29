@@ -37,7 +37,7 @@ Use the editor in the Mini App: **Settings**, **Features**, **Keyword replies**,
 A rule has:
 
 - **Words** and how they match: exactly, anywhere in the message, at the start, or as a regular expression. Upper and lower case are the same.
-- **A reply** with text, link buttons, and a photo, video, audio or other file.
+- **A reply** with [formatted text](/features/rich-messages), link buttons, and a photo, video, audio or other file.
 - **Limits**, if you want them: people with certain tags, certain hours, a priority, and a pause before the same person gets it again. That pause is 60 seconds unless you change it.
 
 If several rules match, the one with the highest priority answers.
@@ -49,6 +49,8 @@ If several rules match, the one with the highest priority answers.
 ## Variables
 
 These work in all texts you write for automatic messages:
+
+In the Mini App, choose them under **Add…**.
 
 | Variable | Becomes |
 |---|---|

@@ -17,3 +17,4 @@ First version.
 - Automatic profile and account tools
 - Settings in the bot chat, in a Mini App and in a config file
 - Texts for other people in English and Malayalam
+- Formatted messages with headings, lists, tables and pictures, a visual editor for them, and writing to one person from the Mini App

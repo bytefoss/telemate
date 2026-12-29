@@ -10,7 +10,7 @@ description: "Send polls, messages with link buttons and places from your own Te
 | `button Our menu \| Open https://example.com` | Sends a text with a link button |
 | `location Kochi` | Sends a place on the map. Coordinates work too |
 
-Separate the parts with a vertical bar.
+Separate the parts with a vertical bar. The text of `button` keeps the [formatting](/features/rich-messages#format-in-telegram-itself) you give it in Telegram.
 
 <div class="shot-row">
 <Shot name="chat-poll" alt="A poll in a chat" />

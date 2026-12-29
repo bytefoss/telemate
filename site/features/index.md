@@ -34,6 +34,8 @@ Everything TeleMate can do, with its starting value in each [mode](/guide/modes)
 | [Automatic profile](/features/automatic-profile) | Keeps your name or bio current | Off | Off | Off |
 | [Account tools](/features/account-tools) | Name, bio, photo, gifts, stories | Off | Off | Off |
 
+Every text you write for these can have [headings, lists, tables and pictures](/features/rich-messages).
+
 ## On, but waiting for you
 
 Some features are on but do nothing until you fill them in:

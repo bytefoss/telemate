@@ -34,7 +34,7 @@ A mode is a set of starting values. Every feature works in every mode, and you c
 | Message log, name history | Off | Off | Off |
 | Automatic profile, account tools | Off | Off | Off |
 
-The [guide](https://telemate.bytefossorg.workers.dev) shows how to set up and use everything, with pictures. [FEATURES.md](FEATURES.md) explains each feature in detail. Hidden features are off and appear under **More features**. AI replies start as suggestions that you approve.
+The [guide](https://telemate.bytefossorg.workers.dev) shows how to set up and use everything, with pictures. [FEATURES.md](FEATURES.md) explains each feature in detail. Your texts can have [headings, lists, tables and pictures](https://telemate.bytefossorg.workers.dev/features/rich-messages), written in a visual editor. Hidden features are off and appear under **More features**. AI replies start as suggestions that you approve.
 
 ## Set up
 

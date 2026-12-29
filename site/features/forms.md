@@ -26,7 +26,7 @@ They send one of the form's words, answer the questions, check the summary and t
 
 1. In the Mini App, open **Settings**, **Features**, **Forms**, **Add form**.
 2. Enter a title and the words that start it.
-3. Add the questions. Each has a type, and can be optional.
+3. Add the questions. Each has a type, and can be optional. Questions and the thank-you text can be [formatted](/features/rich-messages).
 
 <Shot app name="app-form" alt="The editor for a form in the Mini App" />
 

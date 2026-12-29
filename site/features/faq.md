@@ -18,7 +18,7 @@ Save texts you send often. Send them with a short command, or let people open th
 
 In a chat, type `.get bank`. From the bot chat, add the person: `/get @asha bank`.
 
-You can also edit them in the Mini App under **Settings**, **Saved answers**.
+You can also edit them in the Mini App under **Settings**, **Saved answers**, with [headings, lists, tables and pictures](/features/rich-messages).
 
 <Shot app name="app-notes" alt="Saved answers in the Mini App" />
 

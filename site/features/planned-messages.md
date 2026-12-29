@@ -21,6 +21,7 @@ Send something later, only if someone stays silent, or only for a few minutes.
 
 <Shot name="bot-schedule" alt="The bot confirms a planned message" />
 
+- To plan a message with headings, tables or pictures, open the person in the Mini App and choose [**Write a message**](/features/rich-messages#write-to-one-person).
 - `schedule list` shows what is planned. The Mini App shows it under **Work**.
 - `schedule cancel 4` removes number 4.
 

@@ -23,7 +23,7 @@ TeleMate takes no payments and doesn't count your stock. It collects the order, 
 
 ## Add your items
 
-In the Mini App, open **Settings**, **Features**, **Catalogue and orders**, **Add item**. Each item has a name and, if you want, a price, a description and the web address of a photo.
+In the Mini App, open **Settings**, **Features**, **Catalogue and orders**, **Add item**. Each item has a name and, if you want, a price, a [formatted description](/features/rich-messages) and the web address of a photo.
 
 <Shot app name="app-items" alt="The editor for catalogue items in the Mini App" />
 

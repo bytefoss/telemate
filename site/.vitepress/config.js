@@ -33,6 +33,7 @@ const features = [
     page('Stranger filter', '/features/stranger-filter'),
     page('Keyword replies', '/features/keyword-replies'),
     page('Saved answers and FAQ', '/features/faq'),
+    page('Formatted messages', '/features/rich-messages'),
     page('Opening hours', '/features/opening-hours'),
     page('Talk to a human', '/features/human'),
   ] },

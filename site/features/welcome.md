@@ -18,7 +18,7 @@ To use your own words, open the feature and change **Message**:
 Hi {first_name}! Thanks for writing to {business_name}. We usually answer within an hour.
 ```
 
-[All variables](/features/keyword-replies#variables)
+[All variables](/features/keyword-replies#variables) · [Add headings, lists or pictures](/features/rich-messages)
 
 ## Good to know
 
