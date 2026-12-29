@@ -1,3 +1,7 @@
+---
+description: "Keep your Telegram name or bio up to date from a template, with the time, your away status or your current song."
+---
+
 # Automatic profile
 
 Keeps your name or bio current from a template, for example with the time, your away status or your current song.

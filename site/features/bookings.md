@@ -1,3 +1,7 @@
+---
+description: "Let people book a free time in your Telegram chat. They choose a service, a day and a time, and you both get a reminder."
+---
+
 # Bookings
 
 People choose a service, a day and a free time. You both get a reminder.

@@ -1,3 +1,7 @@
+---
+description: "A tour of the TeleMate Mini App in Telegram: your status, people, orders, bookings, statistics and all settings in one place."
+---
+
 # The Mini App
 
 The Mini App opens inside Telegram. Tap **Open** in your bot chat. It has the same settings as the bot chat, with proper editors, and shows your people, orders and numbers. Only you can use it.

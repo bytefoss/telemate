@@ -1,3 +1,7 @@
+---
+description: "Check the weather, convert money, look up a word or make a QR code without leaving your Telegram chat."
+---
+
 # Information commands
 
 Look something up without leaving the chat.

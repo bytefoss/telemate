@@ -1,3 +1,7 @@
+---
+description: "Let TeleMate ask strangers on Telegram who they are and why they write. You see the answer and decide who gets through."
+---
+
 # Stranger filter
 
 Asks strangers who they are and why they write, then shows you the answer and lets you decide.

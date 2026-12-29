@@ -1,3 +1,7 @@
+---
+description: "Change your Telegram name, bio, photo, stories, gifts and Stars from the bot chat. Off at the start, and it asks before anything risky."
+---
+
 # Account tools
 
 Change your own Telegram account from the bot chat. Everything here is off at the start and needs its own permission in Telegram Settings.

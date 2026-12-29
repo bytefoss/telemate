@@ -1,3 +1,7 @@
+---
+description: "Send polls, messages with link buttons and places from your own Telegram account with a short command."
+---
+
 # Polls, buttons and places
 
 | Command | What it does |

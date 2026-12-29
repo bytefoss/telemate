@@ -1,3 +1,7 @@
+---
+description: "Tell people on Telegram when you are closed and when you open again. Set weekly hours, breaks and holidays."
+---
+
 # Opening hours
 
 Tells people that you are closed, and when you open again.

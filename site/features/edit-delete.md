@@ -1,3 +1,7 @@
+---
+description: "Correct a word, delete one message or clean up many at once in a Telegram chat with short TeleMate commands."
+---
+
 # Edit and delete
 
 Clean up a chat with a short command. All of these work only in the chat itself.

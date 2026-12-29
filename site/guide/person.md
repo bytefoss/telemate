@@ -1,3 +1,7 @@
+---
+description: "Change how TeleMate treats one person: pause replies, mute them, choose their language, or switch single features on and off."
+---
+
 # Settings for one person
 
 Some people need different treatment. You can change almost anything for one person only.

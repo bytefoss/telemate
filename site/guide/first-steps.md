@@ -1,3 +1,7 @@
+---
+description: "Try TeleMate in five minutes: see how strangers are greeted, set an away message and save your first answer in Telegram."
+---
+
 # Your first five minutes
 
 Try these with a friend or a second account of yours, so that you can see what other people see.

@@ -1,3 +1,7 @@
+---
+description: "Keep private notes, tags and stages for the people who write to you on Telegram, like a small customer list only you can see."
+---
+
 # People records
 
 Keep notes about people. Only you see them.

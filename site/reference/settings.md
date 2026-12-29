@@ -1,3 +1,7 @@
+---
+description: "The general settings of TeleMate, such as your name, timezone, language and limits for automatic replies, with their default values."
+---
+
 # General settings
 
 Settings that belong to no single feature. Change them with `/settings` in the bot chat or under **Settings** in the Mini App. Each feature's own settings are on its page.

@@ -1,3 +1,7 @@
+---
+description: "Answer common Telegram questions automatically. Choose words such as price or address and write the reply once."
+---
+
 # Keyword replies
 
 Answers a message when it contains words you chose: the price, your address, how to pay.

@@ -1,3 +1,7 @@
+---
+description: "Every TeleMate feature for Telegram in one list, from away messages and orders to AI replies, with its starting value in each mode."
+---
+
 # All features
 
 Everything TeleMate can do, with its starting value in each [mode](/guide/modes). "Hidden" means off, and shown under **More features**. You can change every value.

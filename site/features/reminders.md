@@ -1,3 +1,7 @@
+---
+description: "TeleMate reminds you of Telegram chats you have not answered and sends a daily summary of new people and waiting chats."
+---
+
 # Reminders and daily summary
 
 Two messages in your bot chat that keep you from forgetting people.

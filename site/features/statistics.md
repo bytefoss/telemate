@@ -1,3 +1,7 @@
+---
+description: "See how many messages and new people you get on Telegram, how many replies were automatic and how fast you answer."
+---
+
 # Statistics
 
 Counts messages, new people, automatic replies and how long you take to answer.

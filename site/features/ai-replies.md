@@ -1,3 +1,7 @@
+---
+description: "Let AI answer Telegram questions from the facts you give it. Start with suggestions that you approve, using your own key."
+---
+
 # AI replies
 
 Answers questions when no rule, form or saved answer fits. It uses your own account with an AI service, and the facts you give it.

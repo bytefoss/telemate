@@ -1,3 +1,7 @@
+---
+description: "How to update TeleMate to a newer version, disconnect it from your Telegram account, or remove it with all its data."
+---
+
 # Update or remove it
 
 ## Update

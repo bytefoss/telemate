@@ -1,3 +1,7 @@
+---
+description: "Connect the TeleMate bot to your Telegram account with Chat Automation, choose its chats, and see what each permission is used for."
+---
+
 # Connect your account
 
 Connecting is what lets your bot read and answer your private chats. You can disconnect it at any time.

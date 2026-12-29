@@ -1,3 +1,7 @@
+---
+description: "Some TeleMate features need a key from another service. See which ones, where to get a key, and how to store or delete it."
+---
+
 # Service keys
 
 Some features use a service where you need an account of your own. The key you get there tells the service who you are. You pay for your use there, if it costs anything.

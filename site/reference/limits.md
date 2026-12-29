@@ -1,3 +1,7 @@
+---
+description: "What TeleMate can and cannot do: limits set by Telegram, such as the 24-hour rule, and protections that are always on."
+---
+
 # Limits
 
 ## Set by Telegram

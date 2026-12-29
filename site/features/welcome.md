@@ -1,3 +1,7 @@
+---
+description: "Greet people who write to your Telegram account for the first time with an automatic welcome message in your own words."
+---
+
 # Welcome message
 
 Greets people who write to you for the first time since you connected TeleMate.

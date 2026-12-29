@@ -1,3 +1,7 @@
+---
+description: "TeleMate is an open-source bot that acts as a secretary for your own Telegram account. See what it does, what you need, and how it answers private chats for you."
+---
+
 # What TeleMate does
 
 TeleMate is a secretary for your own Telegram account. You connect a bot to your account, and it helps in your private chats: it answers while you are away, asks strangers who they are, sends prices and other answers you wrote once, takes orders and bookings, and reminds you of people you forgot.

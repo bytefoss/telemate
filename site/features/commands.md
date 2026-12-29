@@ -1,3 +1,7 @@
+---
+description: "Type a dot and a word in any private Telegram chat, and TeleMate does the rest. How commands work and who can use them."
+---
+
 # Using commands
 
 Type a dot and a word in any private chat, and TeleMate does something for you. Only your own commands work. The other person can't use them.

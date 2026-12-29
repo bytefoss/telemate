@@ -1,3 +1,7 @@
+---
+description: "What TeleMate stores, for how long, which services receive data and how to delete it. There is no central server and no tracking."
+---
+
 # Privacy
 
 TeleMate has no central server and no tracking. Each copy keeps its data in the database of its owner's bot, on Telegram Serverless. The authors of TeleMate receive nothing.

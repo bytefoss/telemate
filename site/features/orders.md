@@ -1,3 +1,7 @@
+---
+description: "Show a small catalogue with prices in your Telegram chats, take orders with buttons and tell customers about the status."
+---
+
 # Catalogue and orders
 
 Shows your items as buttons and takes orders in the chat.

@@ -1,3 +1,7 @@
+---
+description: "When someone asks for a human, TeleMate tells you, stops its automatic replies in that Telegram chat and lets you take over."
+---
+
 # Talk to a human
 
 Some people don't want to talk to a bot. When they say so, TeleMate fetches you and steps back.

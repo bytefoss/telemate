@@ -1,3 +1,7 @@
+---
+description: "Ask AI, summarise, make pictures, or turn voice into text in any Telegram chat, with your own service keys."
+---
+
 # AI commands
 
 Use AI services from any chat. Each command sends its text, picture or voice message to one service.

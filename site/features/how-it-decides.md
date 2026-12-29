@@ -1,3 +1,7 @@
+---
+description: "Several TeleMate features can fit the same message. See which one answers first, and when the bot stays silent."
+---
+
 # How TeleMate decides
 
 Several features may fit the same message. This page explains which one answers, and when none does.

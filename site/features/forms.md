@@ -1,3 +1,7 @@
+---
+description: "Collect enquiries and quotes in a Telegram chat. TeleMate asks your questions one at a time, checks the answers and sends you the result."
+---
+
 # Forms
 
 Asks your questions one at a time, checks the answers and sends you the result. Use it for enquiries, quotes or sign-ups.

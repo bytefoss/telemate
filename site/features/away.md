@@ -1,3 +1,7 @@
+---
+description: "Set an away message in Telegram: tell people why you are gone and when you will be back, with one command or from the Mini App."
+---
+
 # Away messages
 
 Tells people that you are away, why, and when you will be back.

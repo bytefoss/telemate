@@ -1,3 +1,7 @@
+---
+description: "Install TeleMate step by step on your own Telegram bot. It runs on Telegram Serverless, so you need a computer for the setup but no server."
+---
+
 # Install it
 
 You put TeleMate on a bot of your own. You need a computer for the installation. After that, a phone is enough.

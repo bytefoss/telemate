@@ -1,3 +1,7 @@
+---
+description: "Recognise people who renamed themselves on Telegram: TeleMate can remember earlier names and usernames."
+---
+
 # Name history
 
 Remembers earlier names and usernames of people, so that you recognise someone who renamed themselves.

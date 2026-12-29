@@ -1,3 +1,7 @@
+---
+description: "Translate a text or a message inside your Telegram chat with one command, and read what the free service keeps."
+---
+
 # Translation
 
 ```

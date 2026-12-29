@@ -1,3 +1,7 @@
+---
+description: "Export your TeleMate settings, people, orders and bookings, restore a backup, and delete the data of one person or everyone."
+---
+
 # Export, import and delete
 
 ## Export

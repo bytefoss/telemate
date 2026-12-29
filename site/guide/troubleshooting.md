@@ -1,3 +1,7 @@
+---
+description: "TeleMate does not answer, a command stays in the chat, or a permission is missing? Find the cause and the fix here."
+---
+
 # Troubleshooting
 
 Start with `/status` in your bot chat. It shows the connection, pauses, and mistakes in your config file.

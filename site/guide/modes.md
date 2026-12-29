@@ -1,3 +1,7 @@
+---
+description: "Personal, Creator or Business: pick a TeleMate mode as a starting point, see what it changes, and save or share a mode of your own."
+---
+
 # Modes
 
 A mode is a set of starting values. It decides which features are on when you begin. Every feature works in every mode, and you can change all of them.

@@ -1,3 +1,7 @@
+---
+description: "Save texts you send often in Telegram, send them with a short command, or offer them to people as a tappable FAQ."
+---
+
 # Saved answers and FAQ
 
 Save texts you send often. Send them with a short command, or let people open them by themselves.

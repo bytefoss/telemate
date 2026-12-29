@@ -1,3 +1,7 @@
+---
+description: "Get an alert at once when a Telegram message contains a word such as urgent, even while automatic replies are paused."
+---
+
 # Urgent alerts
 
 Tells you at once when a message contains a word such as "urgent", even while replies are paused.

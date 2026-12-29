@@ -1,3 +1,7 @@
+---
+description: "Copy your private Telegram chats to a group or channel of your own and see which messages were edited or deleted."
+---
+
 # Message log
 
 Copies your private chats to a group, channel or chat of your choice, and shows what was edited or deleted.

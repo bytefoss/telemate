@@ -1,4 +1,9 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig } from 'vitepress';
+
+// The address of this website, without a slash at the end. Search engines and link previews need it.
+const SITE = 'https://telemate.bytefossorg.workers.dev';
 
 // The public repository. Used for the GitHub links and for "Edit this page".
 const REPO = 'https://github.com/bytefoss/telemate';
@@ -76,15 +81,42 @@ const reference = [
 
 export default defineConfig({
   title: 'TeleMate',
+  titleTemplate: ':title | TeleMate for Telegram',
   description: 'An open-source personal secretary for your Telegram account. Setup, every feature and every setting explained.',
   lang: 'en',
   cleanUrls: true,
   srcExclude: ['.settings/**', 'README.md'],
   head: [
+    ['link', { rel: 'icon', href: '/favicon.ico', sizes: '32x32' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     ['meta', { name: 'theme-color', content: '#FF6B4A' }],
+    ['meta', { property: 'og:site_name', content: 'TeleMate' }],
+    ['meta', { property: 'og:locale', content: 'en' }],
+    ['meta', { property: 'og:image', content: `${SITE}/og.png` }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:image:alt', content: 'TeleMate, an open-source secretary for your own Telegram account' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
+  sitemap: { hostname: SITE },
+  transformHead({ page, title, description }) {
+    if (page === '404.md') return [['meta', { name: 'robots', content: 'noindex' }]];
+    const home = page === 'index.md';
+    const url = `${SITE}/${page.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`;
+    return [
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:type', content: home ? 'website' : 'article' }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      // Tells Google the name of the site.
+      ...(home ? [['script', { type: 'application/ld+json' }, JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'TeleMate', url })]] : []),
+    ];
+  },
+  buildEnd({ outDir }) {
+    writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  },
   themeConfig: {
     logo: '/logo.svg',
     nav: [

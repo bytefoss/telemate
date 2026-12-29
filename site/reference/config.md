@@ -1,3 +1,7 @@
+---
+description: "The TeleMate config file explained: the one required setting, and how the file and settings made in Telegram work together."
+---
+
 # The config file
 
 `tgcloud/lib/config.js` holds settings in a file. Only `ownerIds` is required, because everything else can be changed from Telegram.

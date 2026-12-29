@@ -1,3 +1,7 @@
+---
+description: "Schedule Telegram messages, follow up only if someone stays silent, or send a message that deletes itself after a few minutes."
+---
+
 # Planned and temporary messages
 
 Send something later, only if someone stays silent, or only for a few minutes.
