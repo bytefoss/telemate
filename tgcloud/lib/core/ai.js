@@ -8,6 +8,7 @@ import { getChat, markAnswered } from './chats.js';
 import { getConnection } from './connections.js';
 import { notifyOwner } from './notify.js';
 import { toRequest, variables } from './reply.js';
+import { fillText, join, plain } from './rich.js';
 import { sendAsOwner } from './send.js';
 import { count, rememberQuestion } from './stats.js';
 import { getState } from './state.js';
@@ -113,15 +114,15 @@ async function reportProblem(connection, problem) {
 async function reply({ connection, chat, settings, state }, input, answer) {
   const lang = languageOf(settings, chat);
   const vars = variables({ connection, settings, state, message: { chat: { first_name: chat.name.split(' ')[0] } } });
-  const own = (name, key) => toRequest({ text: settings.get(name) ?? t(key, {}, lang) }, vars);
+  const own = (name, key) => fillText(settings.get(name) ?? t(key, {}, lang), vars);
   let request;
   const cooldown = `aifallback:${chat.id}`;
   if (answer) {
-    const notice = settings.get('ai.notice') ? `\n\n${own('ai.notice_text', 'ai_notice').params.text}` : '';
-    request = { method: 'sendMessage', params: { text: answer.slice(0, 4096 - notice.length) + notice } };
+    const notice = settings.get('ai.notice') ? own('ai.notice_text', 'ai_notice') : '';
+    request = toRequest({ text: join(answer.slice(0, 4096 - plain(notice).length - 2), notice) }, {});
   } else {
     if (!(await kv.add(cooldown, 1, { ttl: FALLBACK_SECONDS }))) return;
-    request = own('ai.fallback', 'ai_fallback');
+    request = toRequest({ text: own('ai.fallback', 'ai_fallback') }, {});
   }
   const done = (await withinLimit(chat, settings)) && (await sendAsOwner(connection, chat, request));
   if (!done && !answer) await kv.delete(cooldown);

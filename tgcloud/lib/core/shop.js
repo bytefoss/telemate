@@ -1,5 +1,6 @@
 import { t } from '../locales/index.js';
 import { ask, goButton, startFlow } from './flow.js';
+import { join } from './rich.js';
 
 const MAX_BUTTONS = 40;
 const titleOf = ({ name, price }) => [name, price].filter(Boolean).join(', ');
@@ -15,7 +16,7 @@ export function itemsMenu(chat, settings, lang) {
 
 export function itemPage(chat, item, index, lang) {
   return {
-    text: [titleOf(item), item.description].filter(Boolean).join('\n\n'),
+    text: join(titleOf(item), item.description),
     ...(item.photo && { media: { type: 'photo', file: item.photo } }),
     buttons: [[goButton(chat, t('button_order', {}, lang), 'order', index)], [goButton(chat, t('button_back', {}, lang), 'items')]],
   };

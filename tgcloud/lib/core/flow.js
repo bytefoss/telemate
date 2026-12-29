@@ -1,5 +1,6 @@
 import { has, t } from '../locales/index.js';
 import { normalize } from '../features/normalize.js';
+import { join, plain } from './rich.js';
 import { now, parseDate } from './time.js';
 
 /*
@@ -39,7 +40,7 @@ const questionOf = ({ name, question }, lang) => question ?? (has(`field.${name}
 
 /** Pairs of question and answer. Skipped ones are left out. */
 export const answersOf = ({ fields, answers }, lang) =>
-  fields.map((field, i) => [questionOf(field, lang), answers[i]]).filter(([, answer]) => answer != null);
+  fields.map((field, i) => [plain(questionOf(field, lang)), answers[i]]).filter(([, answer]) => answer != null);
 
 /** The message for the current step. */
 export function ask(chat, flow, lang) {
@@ -76,7 +77,7 @@ export function advance(chat, flow, input, lang) {
   if (answer === undefined || (answer === null && !field.optional)) {
     if (action) return null;
     const { text: question, buttons } = ask(chat, flow, lang);
-    return { flow, reply: { text: `${t(`form_bad_${field.type}`, { min: field.min, max: field.max }, lang)}\n\n${question}`, buttons } };
+    return { flow, reply: { text: join(t(`form_bad_${field.type}`, { min: field.min, max: field.max }, lang), question), buttons } };
   }
   const next = { ...flow, step: flow.step + 1, answers: [...flow.answers, answer] };
   return { flow: next, reply: ask(chat, next, lang) };

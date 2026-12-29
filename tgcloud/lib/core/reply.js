@@ -1,7 +1,17 @@
+import { t } from '../locales/index.js';
+import { fillText, isRich, plain } from './rich.js';
 import { formatDate, formatMoment, formatTime, now } from './time.js';
-import { fill } from '../locales/index.js';
 
 const LIMIT = { text: 4096, caption: 1024 };
+// How a rich message shows a file, and what InputRichMessageMedia calls it.
+const EMBED = {
+  photo: ['photo', '<img src="tg://photo?id=file">'],
+  video: ['video', '<video src="tg://video?id=file"></video>'],
+  animation: ['animation', '<video src="tg://video?id=file"></video>'],
+  audio: ['audio', '<audio src="tg://audio?id=file"></audio>'],
+  voice: ['voice_note', '<audio src="tg://audio?id=file"></audio>'],
+  document: ['document', '<tg-document src="tg://document?id=file"></tg-document>'],
+};
 
 export function variables({ connection, message, settings, state }) {
   const timezone = settings.get('timezone');
@@ -17,12 +27,34 @@ export function variables({ connection, message, settings, state }) {
   };
 }
 
-/** Turns a reply ({ text, media, buttons }) into a Bot API method and its parameters. */
+/** Made-up values, to show the owner what a text looks like. */
+export const sampleVariables = (connection, settings) => variables({
+  connection: connection ?? { ownerName: t('sample_owner') }, settings,
+  message: { chat: { first_name: t('sample_name') } },
+  state: { away: { until: now() + 3600, reason: t('sample_reason') } },
+});
+
+/**
+ * Turns a reply ({ text, media, buttons }) into a Bot API method and its parameters. A formatted
+ * text becomes a rich message, with the same reply in plain text as `fallback`.
+ */
 export function toRequest({ text, media, buttons, entities }, vars) {
+  if (isRich(text)) {
+    const [type, embed] = media ? EMBED[media.type] : [];
+    const { html } = fillText(text, vars);
+    return {
+      method: 'sendRichMessage',
+      params: {
+        rich_message: media ? { html: embed + html, media: [{ id: 'file', media: { type, media: media.file } }] } : { html },
+        ...(buttons && { reply_markup: { inline_keyboard: buttons } }),
+      },
+      fallback: toRequest({ text: plain(text), media, buttons }, vars),
+    };
+  }
   const field = media ? 'caption' : 'text';
   const params = {};
   if (media) params[media.type] = media.file;
-  if (text) params[field] = fill(text, vars).slice(0, LIMIT[field]);
+  if (text) params[field] = fillText(text, vars).slice(0, LIMIT[field]);
   if (entities) params.entities = entities;
   if (buttons) params.reply_markup = { inline_keyboard: buttons };
   const method = media ? `send${media.type[0].toUpperCase()}${media.type.slice(1)}` : 'sendMessage';

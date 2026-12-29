@@ -6,11 +6,12 @@ import { Confirm, Empty, LinkRow, Loaded, Problem, Row, Screen, Section } from '
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useAction, useApp, useLoad } from '@/lib/app';
+import { plain } from '@/lib/rich';
 import { call } from '@/lib/telegram';
 import type { Note } from '@/lib/types';
 
 const FIELDS: FieldSpec[] = [
-  { key: 'reply.text', label: 'Answer', kind: 'long' },
+  { key: 'reply.text', label: 'Answer', kind: 'message' },
   { key: 'reply.buttons', label: 'Link buttons', kind: 'buttons', hint: 'One per line: the text, a space, then the link.' },
 ];
 
@@ -21,7 +22,7 @@ export function Notes() {
     <Screen title="Saved answers" about="Send one in a chat with .get and its name. Answers in the FAQ are also found by people themselves.">
       <Loaded from={list}>
         {({ notes }) => notes.length ? (
-          <Section>{notes.map((note) => <LinkRow key={note.id} title={note.name} sub={note.reply.text ?? 'A file'} value={note.faq ? 'In FAQ' : undefined} onClick={() => open(<NoteScreen note={note} />)} />)}</Section>
+          <Section>{notes.map((note) => <LinkRow key={note.id} title={note.name} sub={plain(note.reply.text ?? 'A file')} value={note.faq ? 'In FAQ' : undefined} onClick={() => open(<NoteScreen note={note} />)} />)}</Section>
         ) : <Empty>No saved answers yet.</Empty>}
       </Loaded>
       <Button onClick={() => open(<NoteScreen />)}><PlusIcon /> Add answer</Button>

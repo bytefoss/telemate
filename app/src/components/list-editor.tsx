@@ -6,7 +6,9 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { RichEditor } from '@/components/rich-editor';
 import { useAction, useApp } from '@/lib/app';
+import type { RichText } from '@/lib/rich';
 import type { Entry, FieldSpec, ListSpec } from './list-specs';
 
 const toEntries = (spec: ListSpec, value: unknown) =>
@@ -47,7 +49,7 @@ function EntryScreen({ spec, entry, isNew, save }: { spec: ListSpec; entry: Entr
     void finish(ready, 'Saved');
   };
   return (
-    <Screen title={`${isNew ? 'New' : 'Edit'} ${spec.noun}`} about={spec.message ? 'Texts can use {first_name}, {owner_name}, {business_name}, {date}, {time}, {hours} and {back_at}.' : undefined}>
+    <Screen title={`${isNew ? 'New' : 'Edit'} ${spec.noun}`}>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <Section><EntryFields fields={spec.fields} entry={draft} onChange={setDraft} /></Section>
         {error && <Problem>{error}</Problem>}
@@ -106,6 +108,7 @@ function EntryField({ field, value, onChange }: { field: FieldSpec; value: unkno
     return <Row><label htmlFor={id} className="flex-1">{field.label}</label><Switch id={id} checked={value === true} onCheckedChange={(on) => onChange(on || undefined)} /></Row>;
   }
   if (field.kind === 'fields') return <Questions field={field} value={(value ?? []) as Entry[]} onChange={onChange} />;
+  if (field.kind === 'message') return <RichEditor label={field.label} compact={field.compact} value={value as RichText | undefined} onChange={onChange} />;
   if (field.kind === 'hours') return <HoursField label={field.label} hint={field.hint} value={value as Hours | undefined} onChange={(hours) => onChange(hours ?? undefined)} />;
   return (
     <Field label={field.label} hint={field.hint}>
@@ -114,8 +117,6 @@ function EntryField({ field, value, onChange }: { field: FieldSpec; value: unkno
           <NativeSelect {...props} value={value as string} onChange={(event) => onChange(event.target.value)}>
             {field.options!.map(([option, label]) => <NativeSelectOption key={option} value={option}>{label}</NativeSelectOption>)}
           </NativeSelect>
-        ) : field.kind === 'long' ? (
-          <Textarea {...props} value={(value as string) ?? ''} onChange={(event) => onChange(event.target.value || undefined)} />
         ) : field.kind === 'number' ? (
           <Input {...props} type="number" inputMode="numeric" value={(value as number) ?? ''} onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.valueAsNumber)} />
         ) : (

@@ -1,3 +1,5 @@
+import type { RichText } from './rich';
+
 export type Value = unknown;
 export interface Setting {
   value: Value;
@@ -86,12 +88,12 @@ export interface Booking {
 export interface Planned {
   id: number;
   person: string | null;
-  text?: string;
+  text: string;
   runAt: number;
   daily: boolean;
 }
 export interface Reply {
-  text?: string;
+  text?: RichText;
   media?: { type: string; file: string };
   buttons?: { text: string; url: string }[][];
 }

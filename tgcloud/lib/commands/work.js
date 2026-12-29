@@ -1,6 +1,7 @@
 import { bookingMenu } from '../core/bookings.js';
 import { updateChat } from '../core/chats.js';
 import { addJob } from '../core/jobs.js';
+import { formatted } from '../core/rich.js';
 import { itemsMenu } from '../core/shop.js';
 import { formatMoment, now, parseWhen } from '../core/time.js';
 import { formPlan } from '../features/work.js';
@@ -74,10 +75,10 @@ export const stage = {
 
 export const followup = {
   ...record, name: 'followup',
-  async run({ ownerId, chat, args, settings, usage }) {
+  async run({ ownerId, chat, args, message, settings, usage }) {
     const plan = parseWhen(args, now(), settings.get('timezone'));
     if (!plan || plan.daily || plan.text.length > 4096) return { error: usage };
-    await addJob({ ownerId, chatId: chat.id, kind: 'send', runAt: plan.runAt, payload: { text: plan.text, unlessAfter: now() } });
+    await addJob({ ownerId, chatId: chat.id, kind: 'send', runAt: plan.runAt, payload: { text: formatted(message, args, plan.text), unlessAfter: now() } });
     return { text: t('followup_planned', { name: chat.name, time: formatMoment(plan.runAt, settings.get('timezone')) }) };
   },
 };

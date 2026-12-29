@@ -2,12 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { HoursField, ListRows, type Hours } from '@/components/list-editor';
 import { LISTS } from '@/components/list-specs';
 import { Field, LinkRow, Loaded, Problem, Row, Screen, Section } from '@/components/parts';
+import { RichEditor } from '@/components/rich-editor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useAction, useApp, useLoad } from '@/lib/app';
+import { canDraw, plain, preview, type RichText } from '@/lib/rich';
 import { call } from '@/lib/telegram';
 import type { Setting, SettingsData, Value } from '@/lib/types';
 import { Files } from './files';
@@ -174,7 +176,7 @@ function SettingField({ setting, source, busy, change, ...rest }: FieldProps) {
 function show({ type, value, template }: Setting) {
   if (type === 'hours') return value ? `${(value as Hours).from} to ${(value as Hours).to}` : 'Any time';
   if (type === 'words') return (value as string[]).join(', ') || 'None';
-  return value === null ? (template ?? 'Not set') : String(value);
+  return value === null ? (template ?? 'Not set') : template ? plain(value as RichText) : String(value);
 }
 
 /** One value on a screen of its own, saved with a button. */
@@ -184,10 +186,10 @@ function EditScreen({ setting, name, sample, save, reset }: FieldProps) {
   const { type, label, prompt, template, min, max } = setting;
   const [value, setValue] = useState<Value>(type === 'words' ? (setting.value as string[]).join(', ') : setting.value);
   const text = typeof value === 'string' ? value : '';
-  const long = Boolean(template) || /instructions|knowledge|week|holidays/.test(name);
+  const long = /instructions|knowledge|week|holidays/.test(name);
   const isMessage = Boolean(template);
-  const ready = () => (type === 'words' ? text.split(',').map((word) => word.trim()).filter(Boolean) : type === 'text' ? text.trim() || null : value);
-  const hint = type === 'number' ? `From ${min} to ${max}` : type === 'words' ? 'Separate them with commas.' : isMessage ? `You can use ${Object.keys(sample).map((key) => `{${key}}`).join(', ')}.` : prompt;
+  const ready = () => (type === 'words' ? text.split(',').map((word) => word.trim()).filter(Boolean) : type === 'text' && !isMessage ? text.trim() || null : value ?? null);
+  const hint = type === 'number' ? `From ${min} to ${max}` : type === 'words' ? 'Separate them with commas.' : prompt;
   const store = (send: () => Promise<unknown>, done: string) => run(async () => { await send(); say(done); back(); });
   return (
     <Screen title={label}>
@@ -195,13 +197,15 @@ function EditScreen({ setting, name, sample, save, reset }: FieldProps) {
         <Section>
           {type === 'hours' ? (
             <HoursField label={label} hint="Your own time. Leave both empty for any time." value={value as Hours | null} onChange={setValue} />
+          ) : isMessage ? (
+            <RichEditor label={label} value={(value as RichText | null) ?? undefined} placeholder={template} onChange={setValue} />
           ) : (
             <Field label={label} hint={hint}>
               {(props) =>
                 type === 'number' ? (
                   <Input {...props} type="number" inputMode="numeric" min={min} max={max} value={(value as number) ?? ''} onChange={(event) => setValue(event.target.value === '' ? null : event.target.valueAsNumber)} />
                 ) : long ? (
-                  <Textarea {...props} className="min-h-32" value={text} placeholder={template} onChange={(event) => setValue(event.target.value)} />
+                  <Textarea {...props} className="min-h-32" value={text} onChange={(event) => setValue(event.target.value)} />
                 ) : (
                   <Input {...props} value={text} onChange={(event) => setValue(event.target.value)} />
                 )
@@ -209,9 +213,9 @@ function EditScreen({ setting, name, sample, save, reset }: FieldProps) {
             </Field>
           )}
         </Section>
-        {isMessage && (
-          <Section title="How people see it">
-            <p className="p-4 break-words whitespace-pre-line">{(text.trim() || template!).replace(/\{(\w+)\}/g, (whole, key: string) => sample[key] ?? whole)}</p>
+        {isMessage && canDraw((value as RichText | null) ?? '') && (
+          <Section title="With names and times filled in">
+            <div className="rich p-4" dangerouslySetInnerHTML={{ __html: preview((value as RichText | null) ?? template!, sample) }} />
           </Section>
         )}
         {error && <Problem>{error}</Problem>}

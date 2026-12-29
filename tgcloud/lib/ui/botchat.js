@@ -21,7 +21,7 @@ export async function onBotMessage(message) {
   else if (text?.startsWith('/')) {
     await clearState('prompt', from.id);
     if (await runBotCommand(message)) return;
-  } else page = await answerPrompt(from.id, text);
+  } else page = await answerPrompt(from.id, message);
   const { text: reply, ...extra } = page ?? { text: t('try_help') };
   await api.sendMessage({ chat_id: chat.id, text: reply.slice(0, 4096), ...extra });
 }

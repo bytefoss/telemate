@@ -1,6 +1,7 @@
 import { api } from 'sdk';
 import { activeConnection } from '../core/connections.js';
-import { toRequest, variables } from '../core/reply.js';
+import { sampleVariables } from '../core/reply.js';
+import { fillText, formatted, plain } from '../core/rich.js';
 import { clearState, readState, setState } from '../core/state.js';
 import { now } from '../core/time.js';
 import { startAway } from '../core/away.js';
@@ -75,13 +76,7 @@ export async function featurePage(ownerId, { id, rights = [], settingNames }) {
 
 // --- one setting ------------------------------------------------------------
 async function preview(ownerId, settings, template) {
-  const connection = (await activeConnection(ownerId)) ?? { ownerName: t('sample_owner') };
-  const vars = variables({
-    connection, settings,
-    message: { chat: { first_name: t('sample_name') } },
-    state: { away: { until: now() + 3600, reason: t('sample_reason') } },
-  });
-  return toRequest({ text: template }, vars).params.text;
+  return plain(fillText(template, sampleVariables(await activeConnection(ownerId), settings)));
 }
 
 async function settingPage(ownerId, name, notice) {
@@ -119,11 +114,12 @@ async function promptPage(ownerId, name) {
 }
 
 /** Uses a message as the value the owner was asked for. Resolves to null when nothing was asked. */
-export async function answerPrompt(ownerId, text) {
+export async function answerPrompt(ownerId, message) {
   const prompt = await readState('prompt', ownerId);
   if (!prompt || !Object.hasOwn(definitions, prompt.name)) return null;
   const { name } = prompt;
-  const value = parseInput(definitions[name], text ?? '');
+  const typed = parseInput(definitions[name], message.text ?? '');
+  const value = typed && definitions[name].template ? formatted(message, typed) : typed;
   const problem = value === null ? t('menu_no_value') : definitions[name].check(value);
   if (problem) return { text: t('menu_invalid', { problem: shorten(problem, 500) }) };
   await clearState('prompt', ownerId);

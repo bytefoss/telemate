@@ -1,4 +1,5 @@
 import { featureOf } from '../features/index.js';
+import { isRich, plain } from '../core/rich.js';
 import { has, t } from '../locales/index.js';
 import { definitions } from '../settings/definitions.js';
 
@@ -26,6 +27,7 @@ export function describeSetting(settings, name) {
 
 export function formatValue(name, value) {
   if (value === null) return t('not_set');
+  if (isRich(value) && value.html) return plain(value);
   switch (definitions[name].type) {
     case 'flag': return t(value ? 'on' : 'off');
     case 'choice': return t(`choice.${value}`);

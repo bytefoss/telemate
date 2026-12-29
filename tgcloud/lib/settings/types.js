@@ -1,4 +1,5 @@
 import { regexProblem } from '../core/regex.js';
+import { isRich, richProblem } from '../core/rich.js';
 import { parseHolidays, parseWeek } from '../core/hours.js';
 import { parseClock, parseDuration } from '../core/time.js';
 
@@ -12,13 +13,16 @@ const whole = (min, max) => (v) =>
 const string = (max) => (v) =>
   typeof v === 'string' && v.trim() && v.length <= max ? null : `must be text of 1-${max} characters`;
 
+/** For texts people receive, which may be formatted. */
+export const message = (max) => (v) => (isRich(v) ? richProblem(v) : string(max)(v));
+
 export const flag = (value, more) => ({
   type: 'flag', default: value, check: (v) => (typeof v === 'boolean' ? null : 'must be true or false'), ...more,
 });
 export const choice = (options, value, more) => ({ type: 'choice', options, default: value, check: oneOf(options), ...more });
 export const number = (min, max, value) => ({ type: 'number', min, max, default: value, check: whole(min, max) });
 export const optionalText = (max, more) => ({
-  type: 'text', default: null, check: (v) => (v === null ? null : string(max)(v)), ...more,
+  type: 'text', default: null, check: (v) => (v === null ? null : (more?.template ? message : string)(max)(v)), ...more,
 });
 export const customText = (value, check) => ({ type: 'text', default: value, check });
 export const list = (value, check) => ({ type: 'list', default: value, check });
@@ -72,11 +76,11 @@ export function parseInput({ type }, input) {
 const MEDIA_TYPES = ['photo', 'video', 'animation', 'audio', 'voice', 'document'];
 const isLink = (v) => typeof v === 'string' && /^https?:\/\/[^\s/]+\S*$/i.test(v);
 
-function replyProblem(reply) {
+export function replyProblem(reply) {
   if (!isObject(reply)) return 'needs a reply';
   const { text, media, buttons } = reply;
   if (text === undefined && media === undefined) return 'reply needs text or media';
-  if (text !== undefined && string(4000)(text)) return `reply text ${string(4000)(text)}`;
+  if (text !== undefined && message(4000)(text)) return `reply text ${message(4000)(text)}`;
   if (media !== undefined && !(MEDIA_TYPES.includes(media?.type) && !string(2000)(media.file))) {
     return `reply media needs a file and a type: ${MEDIA_TYPES.join(', ')}`;
   }

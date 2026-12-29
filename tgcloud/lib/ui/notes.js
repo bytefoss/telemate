@@ -1,4 +1,5 @@
 import { deleteNote, findNotes, getNote, setFaq } from '../core/notes.js';
+import { plain } from '../core/rich.js';
 import { t } from '../locales/index.js';
 import { backTo, button, page, shorten } from './format.js';
 
@@ -14,7 +15,7 @@ export async function faqPage(ownerId) {
 }
 
 const notePage = (note) => page(
-  [note.name, note.reply.text && shorten(note.reply.text, 1500), note.reply.media && t('note_media', { type: note.reply.media.type }),
+  [note.name, note.reply.text && shorten(plain(note.reply.text), 1500), note.reply.media && t('note_media', { type: note.reply.media.type }),
     t(note.faq ? 'note_public' : 'note_private')].filter(Boolean).join('\n\n'),
   [
     [button(t(note.faq ? 'button_faq_remove' : 'button_faq_add'), `note_faq:${note.id}`)],

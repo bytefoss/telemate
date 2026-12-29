@@ -1,8 +1,12 @@
+import { plain, type RichText } from '@/lib/rich';
+
 /** Describes the lists the owner can edit, so one editor can draw them all. */
 export interface FieldSpec {
   key: string; // 'reply.text' is a text inside "reply"
   label: string;
-  kind: 'text' | 'long' | 'number' | 'words' | 'choice' | 'flag' | 'hours' | 'buttons' | 'fields' | 'lines';
+  kind: 'text' | 'message' | 'number' | 'words' | 'choice' | 'flag' | 'hours' | 'buttons' | 'fields' | 'lines';
+  /** The formatting tools appear only while someone writes in it. */
+  compact?: true;
   hint?: string;
   options?: [value: string, label: string][];
   fields?: FieldSpec[];
@@ -16,20 +20,18 @@ export interface ListSpec {
   blank: Entry;
   /** Set when the setting is { name: value } instead of a list. */
   pairs?: true;
-  /** Texts people get, so placeholders such as {first_name} work. */
-  message?: true;
   /** Where the ID of a new entry comes from. */
   idFrom?: string;
 }
 
 const text = (entry: Entry, key: string) => String(entry[key] ?? '');
-const replyText = (entry: Entry) => (entry.reply as { text?: string } | undefined)?.text ?? 'Sends a file';
+const replyText = (entry: Entry) => plain((entry.reply as { text?: RichText } | undefined)?.text ?? 'Sends a file');
 const REPLY: FieldSpec[] = [
-  { key: 'reply.text', label: 'Reply', kind: 'long' },
+  { key: 'reply.text', label: 'Reply', kind: 'message' },
   { key: 'reply.buttons', label: 'Link buttons', kind: 'buttons', hint: 'One per line: the text, a space, then the link. Such as: Prices https://example.com' },
 ];
 const rules: ListSpec = {
-  noun: 'rule', message: true,
+  noun: 'rule',
   title: (rule) => (rule.words as string[]).join(', '),
   sub: replyText,
   blank: { match: 'contains', words: [], reply: {} },
@@ -48,7 +50,7 @@ export const LISTS: Record<string, ListSpec> = {
   'keywords.rules': rules,
   'keywords.added': rules,
   'commands.custom': {
-    noun: 'command', message: true, title: (command) => text(command, 'name'), sub: replyText, blank: { name: '', reply: {} },
+    noun: 'command', title: (command) => text(command, 'name'), sub: replyText, blank: { name: '', reply: {} },
     fields: [{ key: 'name', label: 'Name', kind: 'text', hint: 'One small word. You type it after your command symbol.' }, ...REPLY],
   },
   'commands.aliases': {
@@ -60,21 +62,21 @@ export const LISTS: Record<string, ListSpec> = {
     fields: [{ key: 'name', label: 'Status', kind: 'text', hint: 'In small letters, such as: in a meeting' }, { key: 'value', label: 'Lasts', kind: 'text', hint: 'Such as 30m, 2h or 1d' }],
   },
   'forms.list': {
-    noun: 'form', message: true, title: (form) => text(form, 'title'), sub: (form) => `${(form.fields as unknown[]).length} questions`, idFrom: 'title',
+    noun: 'form', title: (form) => text(form, 'title'), sub: (form) => `${(form.fields as unknown[]).length} questions`, idFrom: 'title',
     blank: { title: '', words: [], fields: [{ name: 'name', type: 'text', question: 'What is your name?' }] },
     fields: [
       { key: 'title', label: 'Title', kind: 'text' },
       { key: 'words', label: 'Words that start it', kind: 'words', hint: 'Separate them with commas.' },
       {
         key: 'fields', label: 'Questions', kind: 'fields', fields: [
-          { key: 'question', label: 'Question', kind: 'text', hint: 'Empty: TeleMate asks for the short name.' },
-          { key: 'name', label: 'Short name', kind: 'text', hint: 'Small letters, digits, _ and -' },
+          { key: 'question', label: 'Question', kind: 'message', compact: true },
+          { key: 'name', label: 'Short name', kind: 'text', hint: 'Small letters, digits, _ and -. TeleMate asks for this when the question is empty.' },
           { key: 'type', label: 'Answer', kind: 'choice', options: [['text', 'Text'], ['number', 'Number'], ['phone', 'Phone number'], ['email', 'Email address'], ['date', 'Date'], ['choice', 'One of these options']] },
           { key: 'options', label: 'Options', kind: 'lines', hint: 'Only for "One of these options". One per line.' },
           { key: 'optional', label: 'May be skipped', kind: 'flag' },
         ],
       },
-      { key: 'thanks', label: 'Text after the last answer', kind: 'long' },
+      { key: 'thanks', label: 'Text after the last answer', kind: 'message' },
     ],
   },
   'orders.items': {
@@ -82,7 +84,7 @@ export const LISTS: Record<string, ListSpec> = {
     fields: [
       { key: 'name', label: 'Name', kind: 'text' },
       { key: 'price', label: 'Price', kind: 'text', hint: 'As people should see it, such as ₹500' },
-      { key: 'description', label: 'Description', kind: 'long' },
+      { key: 'description', label: 'Description', kind: 'message' },
       { key: 'photo', label: 'Photo', kind: 'text', hint: 'A public link to a picture.' },
     ],
   },

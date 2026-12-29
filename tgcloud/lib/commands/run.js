@@ -1,9 +1,10 @@
-import { api, tasks } from 'sdk';
+import { api, BotApiError, tasks } from 'sdk';
 import { findPerson, getChat, markAnswered, updateChat } from '../core/chats.js';
 import { activeConnection, getConnection } from '../core/connections.js';
 import { logError } from '../core/log.js';
 import { notifyOwner } from '../core/notify.js';
 import { toRequest, variables } from '../core/reply.js';
+import { isRich } from '../core/rich.js';
 import { requireRight } from '../core/rights.js';
 import { deleteAsOwner, sendAsOwner } from '../core/send.js';
 import { getState } from '../core/state.js';
@@ -51,6 +52,7 @@ async function perform(command, call, context, queued = false) {
 
 async function requestOf(result, { connection, chat, message, settings, ownerId }) {
   if (result.request) return result.request;
+  if (isRich(result.text)) return toRequest({ text: result.text }, {});
   if (!result.reply) return { method: 'sendMessage', params: { text: result.text.slice(0, 4096), ...(result.entities && { entities: result.entities }) } };
   const person = chat ? { first_name: chat.name.split(' ')[0] } : message.chat;
   const vars = variables({
@@ -76,7 +78,7 @@ async function showInChat(command, result, context) {
   await markAnswered(chat);
   if (result.after) await updateChat(chat, result.after);
   // A text cannot be edited into media, so then the command is replaced as well.
-  const replace = style === 'delete' || request.method !== 'sendMessage';
+  const replace = style === 'delete' || !['sendMessage', 'sendRichMessage'].includes(request.method);
   if (outcome !== 'edited' && replace && (await requireRight(connection, 'can_delete_all_messages'))) {
     await deleteAsOwner(connection, chat, [message.message_id]);
   }
@@ -95,8 +97,14 @@ async function showInBot(command, result, context) {
     return say({ text: t('sent_to', { name: chat.name }) });
   }
   if (result.reply || result.request) {
-    const { method, params } = await requestOf(result, context);
-    return say(params, method);
+    const { method, params, fallback } = await requestOf(result, context);
+    try {
+      return await say(params, method);
+    } catch (error) {
+      if (!(error instanceof BotApiError) || !fallback) throw error;
+      logError('rich message', error);
+      return say(fallback.params, fallback.method);
+    }
   }
   return say({ text: text.slice(0, 4096), ...(reply_markup && { reply_markup }), ...(entities && { entities }) });
 }

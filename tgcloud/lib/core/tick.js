@@ -12,6 +12,8 @@ import { DELETABLE } from './messages.js';
 import { notifyOwner } from './notify.js';
 import { isOwner } from './owner.js';
 import { updateProfile } from './profile.js';
+import { toRequest } from './reply.js';
+import { plain } from './rich.js';
 import { requireRight } from './rights.js';
 import { deleteAsOwner, sendAsOwner } from './send.js';
 import { QUESTION_DAYS } from './stats.js';
@@ -74,7 +76,7 @@ async function finish(job) {
 /** The owner's private chat has their user ID, which also works after the connection ended. */
 async function tell(job, key) {
   const chat = await getChat(job.chatId);
-  await notifyOwner({ userChatId: job.ownerId }, t(key, { name: chat?.name ?? '', text: job.payload.text ?? '' }));
+  await notifyOwner({ userChatId: job.ownerId }, t(key, { name: chat?.name ?? '', text: plain(job.payload.text ?? '') }));
 }
 
 async function runSend(job) {
@@ -83,7 +85,7 @@ async function runSend(job) {
   if (!connection) return tell(job, 'not_sent');
   if (job.payload.unlessAfter && chat.lastInAt > job.payload.unlessAfter) return false; // a follow-up nobody needs now
   if (now() - job.runAt > TOO_LATE) return tell(job, 'schedule_late');
-  return sendAsOwner(connection, chat, { method: 'sendMessage', params: { text: job.payload.text } }, { manual: true });
+  return sendAsOwner(connection, chat, toRequest({ text: job.payload.text }, {}), { manual: true });
 }
 
 async function runDelete(job) {

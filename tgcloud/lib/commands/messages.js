@@ -4,6 +4,7 @@ import { getConnection } from '../core/connections.js';
 import { addJob, cancelSend, scheduledSends } from '../core/jobs.js';
 import { publicLink } from '../core/links.js';
 import { recentMessages } from '../core/messages.js';
+import { formatted, plain } from '../core/rich.js';
 import { deleteAsOwner } from '../core/send.js';
 import { formatMoment, now, parseDuration, parseWhen } from '../core/time.js';
 import { t } from '../locales/index.js';
@@ -16,13 +17,13 @@ const needsDelete = () => ({ error: t('missing_right', { right: t('right.can_del
 // --- later ------------------------------------------------------------------
 export const schedule = {
   name: 'schedule', target: 'optional', quiet: true,
-  async run({ ownerId, chat, args, settings, usage }) {
+  async run({ ownerId, chat, args, message, settings, usage }) {
     const timeZone = settings.get('timezone');
     if (args.toLowerCase() === 'list') {
       const lines = [];
       for (const job of (await scheduledSends(ownerId)).slice(0, 30)) {
         const person = await getChat(job.chatId);
-        lines.push(`${job.id}. ${formatMoment(job.runAt, timeZone)}${job.daily ? ` (${t('daily')})` : ''}, ${person?.name}: ${job.payload.text.slice(0, 60)}`);
+        lines.push(`${job.id}. ${formatMoment(job.runAt, timeZone)}${job.daily ? ` (${t('daily')})` : ''}, ${person?.name}: ${plain(job.payload.text).slice(0, 60)}`);
       }
       return { text: lines.length ? `${t('scheduled')}\n${lines.join('\n')}\n\n${t('scheduled_cancel')}` : t('nothing_scheduled') };
     }
@@ -33,17 +34,17 @@ export const schedule = {
     if (!chat) return { error: t('needs_person', { usage }) };
     const plan = parseWhen(args, now(), timeZone);
     if (!plan || plan.text.length > 4096) return { error: usage };
-    await addJob({ ownerId, chatId: chat.id, kind: 'send', runAt: plan.runAt, daily: plan.daily, payload: { text: plan.text } });
+    await addJob({ ownerId, chatId: chat.id, kind: 'send', runAt: plan.runAt, daily: plan.daily, payload: { text: formatted(message, args, plan.text) } });
     return { text: t(plan.daily ? 'scheduled_daily' : 'scheduled_once', { name: chat.name, time: formatMoment(plan.runAt, timeZone) }) };
   },
 };
 export const sdm = {
   name: 'sdm', target: 'required', sends: true,
-  run({ connection, args, usage }) {
+  run({ connection, args, message, usage }) {
     const [, time, text] = /^(\S+)\s+([\s\S]+)$/.exec(args) ?? [];
     const seconds = parseDuration(time);
     if (!seconds || seconds > 47 * 3600) return { error: usage };
-    return canDelete(connection) ? { text, deleteAfter: seconds } : needsDelete();
+    return canDelete(connection) ? { text: formatted(message, args, text), deleteAfter: seconds } : needsDelete();
   },
 };
 
@@ -128,13 +129,13 @@ export const poll = {
 };
 export const button = {
   name: 'button', target: 'optional', sends: true,
-  run({ args, usage }) {
+  run({ args, message, usage }) {
     const [text, ...rest] = parts(args);
     const buttons = rest.map((part) => {
       const [, label, url] = /^(.{1,64}?)\s+(\S+)$/.exec(part) ?? [];
       return publicLink(url ?? '') && [{ text: label, url }];
     });
-    return buttons.length && buttons.every(Boolean) ? { reply: { text, buttons } } : { error: usage };
+    return buttons.length && buttons.every(Boolean) ? { reply: { text: formatted(message, args, text), buttons } } : { error: usage };
   },
 };
 export const location = {

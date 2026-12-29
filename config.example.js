@@ -127,6 +127,9 @@ export const config = {
     // Default: 'strangers' in personal mode, 'everyone' in the others.
     // audience: 'strangers',
     // text: 'Hi {first_name}! {owner_name} will reply soon.',
+    // Any text people receive can have formatting. All tags:
+    // https://core.telegram.org/bots/api#rich-message-formatting-options
+    // text: { html: '<h2>Hi {first_name}!</h2><p>We answer <b>within an hour</b>.</p>' },
   },
 
   // Asks strangers who they are, then shows you the answer with Allow, Mute and Ignore.

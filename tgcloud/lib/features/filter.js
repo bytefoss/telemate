@@ -1,3 +1,4 @@
+import { join } from '../core/rich.js';
 import { t } from '../locales/index.js';
 import { optionalText } from '../settings/types.js';
 import { welcomeText } from './welcome.js';
@@ -28,7 +29,7 @@ export default {
   plan({ chat, isNew, settings, lang, ts, applies }) {
     if (chat.filter || (chat.approvedUntil ?? 0) > ts) return null;
     const question = settings.get('filter.text') ?? t('filter_question', undefined, lang);
-    const greeting = isNew && applies('welcome') ? `${welcomeText(settings, lang)}\n\n` : '';
-    return { reply: { text: greeting + question }, after: { filter: 'asked' } };
+    const greeting = isNew && applies('welcome') && welcomeText(settings, lang);
+    return { reply: { text: join(greeting, question) }, after: { filter: 'asked' } };
   },
 };

@@ -1,7 +1,6 @@
 import { activeConnection } from '../lib/core/connections.js';
 import { chatOf, forOwner } from '../lib/core/endpoint.js';
-import { variables } from '../lib/core/reply.js';
-import { now } from '../lib/core/time.js';
+import { sampleVariables } from '../lib/core/reply.js';
 import { features } from '../lib/features/index.js';
 import { t } from '../lib/locales/index.js';
 import { KEYED, secretNames } from '../lib/services/secrets.js';
@@ -26,9 +25,6 @@ export default forOwner(async (input, ownerId) => {
     settings: Object.fromEntries(names.map((name) => [name, describeSetting(settings, name)])),
     sources: Object.fromEntries(['chat', 'owner', 'config', 'mode', 'default'].map((source) => [source, t(`source.${source}`)])),
     keys: Object.entries(KEYED).map(([id, url]) => ({ id, url, stored: stored.includes(id) })),
-    sample: variables({
-      connection: connection ?? { ownerName: t('sample_owner') }, settings, message: { chat: { first_name: t('sample_name') } },
-      state: { away: { until: now() + 3600, reason: t('sample_reason') } },
-    }),
+    sample: sampleVariables(connection, settings),
   };
 });

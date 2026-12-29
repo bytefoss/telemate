@@ -1,4 +1,4 @@
-import { api, BotApiError, InputFile, tasks } from 'sdk';
+import { api, BotApiError, InputFile, kv, tasks } from 'sdk';
 import { t } from '../locales/index.js';
 import { addJob } from './jobs.js';
 import { logError } from './log.js';
@@ -14,6 +14,7 @@ const MAX_RETRIES = 3;
 
 /**
  * The only way to write in a connected chat. Checks the right and the 24-hour window first.
+ * When Telegram refuses a rich message, its `fallback` is sent, so the person still gets the text.
  *   edit         ID of the owner's message to turn into this one. Falls back to sending.
  *   manual       The owner asked for it, so a failure is always reported to them, and a chat
  *                without any recorded history is tried instead of treated as closed.
@@ -21,8 +22,10 @@ const MAX_RETRIES = 3;
  * Resolves to 'edited', 'sent', 'queued' (retried later) or false.
  */
 export async function sendAsOwner(connection, chat, request, { attempt = 0, edit, manual = false, deleteAfter } = {}) {
-  const { method, params } = request;
-  const about = { name: chat.name, text: params.text ?? params.caption ?? t('no_text') };
+  const { method, params, fallback } = request;
+  const said = fallback?.params ?? params;
+  const about = { name: chat.name, text: said.text ?? said.caption ?? t('no_text') };
+  const text = params.text ?? (fallback && about.text); // what the log and the AI read
   const target = { business_connection_id: connection.id, chat_id: chat.chatId };
   const done = async (status, messageId, message) => {
     try {
@@ -45,12 +48,12 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
     await notifyOwner(connection, t('window_closed', about));
     return false;
   }
-  if (edit && method === 'sendMessage') {
-    if (await attemptCall('editMessageText', { ...target, message_id: edit, ...params })) return done('edited', edit, { message_id: edit, date: now(), ...params });
+  if (edit && ['sendMessage', 'sendRichMessage'].includes(method)) {
+    if (await attemptCall('editMessageText', { ...target, message_id: edit, ...params })) return done('edited', edit, { message_id: edit, date: now(), ...params, text });
   }
   try {
     const message = await api[method]({ ...target, ...params });
-    return await done('sent', message?.message_id, message && { date: now(), ...message, ...(params.text && { text: params.text }) });
+    return await done('sent', message?.message_id, message && { date: now(), ...message, ...(text && { text }) });
   } catch (error) {
     if (!(error instanceof BotApiError)) throw error;
     const delay = error.parameters?.retry_after;
@@ -61,6 +64,11 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
       return 'queued';
     }
     logError('sendAsOwner', error);
+    if (fallback) {
+      const told = `richrefused:${connection.ownerId}`;
+      if (await kv.add(told, 1, { ttl: 86400 })) await notifyOwner(connection, t('rich_refused', { ...about, reason: error.description }));
+      return sendAsOwner(connection, chat, fallback, { edit, manual, deleteAfter });
+    }
     if (manual) await notifyOwner(connection, t('not_sent', about));
     return false;
   }

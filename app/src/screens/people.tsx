@@ -1,11 +1,13 @@
 import { useDeferredValue, useState } from 'react';
 import { Confirm, Empty, Field, LinkRow, Loaded, Problem, Row, Screen, Section } from '@/components/parts';
+import { RichEditor } from '@/components/rich-editor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { ago, useAction, useApp, useLoad, useWhen } from '@/lib/app';
+import type { RichText } from '@/lib/rich';
 import { call } from '@/lib/telegram';
 import type { Person, PersonRow } from '@/lib/types';
 import { Features } from './settings';
@@ -63,6 +65,9 @@ function PersonPage({ person, set }: { person: Person; set(person: Person): void
     <Screen title={person.name} about={[person.username && `@${person.username}`, person.lastInAt && `last wrote ${when(person.lastInAt)}`].filter(Boolean).join(', ')}>
       {error && <Problem>{error}</Problem>}
       <Section>
+        <LinkRow title="Write a message" sub="With headings, lists, tables or pictures, now or later" onClick={() => open(<MessageScreen id={id} name={person.name} />)} />
+      </Section>
+      <Section>
         {toggles.map((toggle) => (
           <Row key={toggle.set}>
             <label htmlFor={`t-${toggle.set}`} className="flex-1">
@@ -101,6 +106,26 @@ function PersonPage({ person, set }: { person: Person; set(person: Person): void
           onConfirm={() => run(async () => { await call('person', { id, action: 'forget' }); say('Deleted'); back(); })}
         />
       </Section>
+    </Screen>
+  );
+}
+
+function MessageScreen({ id, name }: { id: number; name: string }) {
+  const { back, say } = useApp();
+  const { busy, error, run } = useAction();
+  const [text, setText] = useState<RichText>();
+  const [when, setWhen] = useState('');
+  const later = when.trim();
+  return (
+    <Screen title={`Message to ${name}`}>
+      <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void run(async () => { await call('send', { id, text, when: later }); say(later ? 'Planned' : 'Sent'); back(); }); }}>
+        <Section note="Telegram only delivers it when they wrote to you in the last 24 hours.">
+          <RichEditor label="Message" value={text} variables={false} onChange={setText} />
+          <Field label="Send later" hint="Empty: right now. Or a time such as 2h, 18:30 or 2027-01-15 09:00.">{(props) => <Input {...props} value={when} onChange={(event) => setWhen(event.target.value)} />}</Field>
+        </Section>
+        {error && <Problem>{error}</Problem>}
+        <Button type="submit" disabled={busy || text === undefined}>{later ? 'Plan message' : `Send to ${name}`}</Button>
+      </form>
     </Screen>
   );
 }
