@@ -9,7 +9,7 @@ description: "What TeleMate can and cannot do: limits set by Telegram, such as t
 - A bot can write only to people who wrote in the last 24 hours. If a planned message is too late, you get the text to send yourself.
 - Bots don't know who is in your contacts. Everyone is a stranger until you mark them as known.
 - Telegram doesn't say which photos, videos and voice messages were meant to disappear. TeleMate therefore never keeps those of others.
-- Formatted messages work only if your own account can send them. Otherwise people get the text without formatting.
+- [Formatted messages](/features/rich-messages) need Telegram Premium on your account. Without it, people get the text without formatting.
 - Bots can't download files over 20 MB.
 - Messages can be deleted for 48 hours, dice only after 24.
 

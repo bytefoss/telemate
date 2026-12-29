@@ -6,6 +6,10 @@ description: "Send Telegram messages with headings, lists, tables, pictures and 
 
 Every text you write for other people can have headings, lists, tables, pictures and more. You see the result while you type.
 
+::: warning Telegram Premium needed
+Telegram allows formatted messages from your account only if you have Telegram Premium. Without it, people get your texts without formatting. **Send me a test** works either way, because there the bot writes for itself.
+:::
+
 <div class="shot-row">
 <Shot app name="app-editor" alt="The editor with a heading, a list and a table" caption="Write it like a document." />
 <Shot app name="app-write" alt="Writing a formatted message to one person" caption="Or write to one person directly." />
@@ -81,6 +85,6 @@ welcome: { text: { html: '<h2>Hi {first_name}!</h2><p>We answer <b>within an hou
 
 ## Good to know
 
-- Telegram lets a bot send formatted messages for you only if your own account can send them. If Telegram refuses one, the person gets the same text without formatting, with the links of your buttons and maps written out, and your bot tells you why, at most once a day.
+- If Telegram refuses a formatted message, the person gets the same text without formatting, with all links, pictures and maps written out as addresses, and your bot tells you why, at most once a day.
 - People with an old Telegram app may need to update it to see everything.
 - A text can have up to 20,000 characters, including the formatting.
