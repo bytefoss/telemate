@@ -152,7 +152,7 @@ Choose in `/faq` which answers people may open themselves. When someone sends `f
 
 ### Formatted messages
 
-Every text you write for other people can have headings, lists, tables, quotes, pictures, fold-out parts and links. Write it in the editor of the Mini App and tap **Send me a test** to see it in your bot chat. `.save`, `.filter`, `.schedule`, `.followup`, `.sdm` and `.button` keep the formatting you give a text in Telegram, except pictures.
+Every text you write for other people can have headings, lists, tables, quotes, pictures, photo grids, maps, fold-out parts, links, and buttons that open a link or copy a text. Write it in the editor of the Mini App and tap **Send me a test** to see it in your bot chat. `.save`, `.filter`, `.schedule`, `.followup`, `.sdm` and `.button` keep the formatting you give a text in Telegram, except pictures.
 
 To write to one person, open them in the Mini App and choose **Write a message**. It is sent now or at a time you give.
 

@@ -26,13 +26,24 @@ A text without formatting is sent as an ordinary message, as before.
 |---|---|
 | Buttons above the text | Bold, italic, underline, strikethrough, highlight, hide until tapped, code, link |
 | **Text** | Large, normal and small heading, list, numbered list, quote |
-| **Add…** | Picture, table, fold-out text, dividing line, and [variables](/features/keyword-replies#variables) such as the person's first name |
+| **Add…** | [Buttons, picture, photo grid, slideshow, map](#buttons-pictures-and-maps), table, fold-out text, dividing line, and [variables](/features/keyword-replies#variables) such as the person's first name |
 
 - **Tables:** tap a cell to see the buttons for rows and columns.
 - **Fold-out text:** people see the first line and tap it to read the rest. Good for terms or long answers.
-- **Pictures** need a public web address that starts with `https://`. For a picture from Telegram, save the message with `.save` or use the photo of a rule instead.
 
 To remove a heading, list or quote, choose **Text** again.
+
+## Buttons, pictures and maps
+
+<Shot app name="app-blocks" alt="A text with a map, a button that opens a link and a button that copies a code" />
+
+Choose one under **Add…**, fill in the form and tap **Insert**. To change or remove it later, tap it in the text and choose **Change it** or **Remove it**.
+
+- **Buttons** open a link or copy a text, such as a discount code or your bank details. Up to three fit beside each other.
+- **Pictures** need a public web address that starts with `https://`. A photo grid or slideshow takes several, one per line. For a picture from Telegram, save the message with `.save` or use the photo of a rule instead.
+- **Maps** need coordinates, such as `9.9312, 76.2673`, or the long link from the address bar of Google Maps. In most map apps you can hold a place to copy its coordinates. Short links do not work.
+
+Telegram knows more kinds of buttons, but Mini App and inline buttons are not allowed in messages sent for you, and callback buttons would do nothing. TeleMate tells you if your HTML contains one.
 
 ## Where it works
 
@@ -60,7 +71,7 @@ It is kept too when you send a new text for a setting in the bot chat. `.save` a
 
 ## Use HTML
 
-**Edit as HTML** shows the code behind the text. Telegram knows more than the editor offers, for example checklists, formulas and maps. Telegram describes [all tags](https://core.telegram.org/bots/api#rich-message-formatting-options). When a text uses something the editor cannot show, it opens as HTML, so nothing gets lost.
+**Edit as HTML** shows the code behind the text. Telegram knows more than the editor offers, for example checklists, formulas and pull quotes. Telegram describes [all tags](https://core.telegram.org/bots/api#rich-message-formatting-options). When a text uses something the editor cannot show, it opens as HTML, so nothing gets lost.
 
 In the [config file](/reference/config), write `{ html: '…' }` in place of the text:
 
@@ -70,6 +81,6 @@ welcome: { text: { html: '<h2>Hi {first_name}!</h2><p>We answer <b>within an hou
 
 ## Good to know
 
-- Telegram lets a bot send formatted messages for you only if your own account can send them. If Telegram refuses one, the person gets the same text without formatting, and your bot tells you why, at most once a day.
+- Telegram lets a bot send formatted messages for you only if your own account can send them. If Telegram refuses one, the person gets the same text without formatting, with the links of your buttons and maps written out, and your bot tells you why, at most once a day.
 - People with an old Telegram app may need to update it to see everything.
 - A text can have up to 20,000 characters, including the formatting.
