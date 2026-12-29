@@ -28,6 +28,17 @@ const decode = (html) => html.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w+));/g
 });
 
 /** The text without its formatting: for lists, logs, the AI, and people when Telegram refuses the rich message. */
+// An address people would lose without the formatting, unless the text already shows it.
+const withAddress = (whole, href, inner) => {
+  const target = /^(?:https?:\/\/|mailto:|tel:)/i.test(href) ? href.replace(/^(?:mailto|tel):/i, '') : '';
+  const bare = (value) => value.replace(/<[^>]+>/g, '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  return !target || bare(inner) === bare(target) ? inner : `${inner} (${target})`;
+};
+const numbered = (list, start) => {
+  let number = Number(/\sstart="(\d+)"/i.exec(start)?.[1] ?? 1);
+  return list.replace(/<li\b[^>]*>(\s*<p>)?/gi, () => `${number++}. `);
+};
+
 export function plain(text) {
   if (!isRich(text)) return text;
   return decode(text.html
@@ -37,9 +48,14 @@ export function plain(text) {
     })
     .replace(/<tg-map\b[^>]*?\blat="([^"]*)"[^>]*?\blong="([^"]*)"[^>]*>/gi, 'https://www.google.com/maps?q=$1,$2\n\n')
     .replace(/<cite>/gi, '\n')
+    .replace(/<a\s[^>]*?href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, withAddress)
+    .replace(/<img\s[^>]*?src="tg:[^>]*?alt="([^"]*)"[^>]*>/gi, '$1')
+    .replace(/<(?:img|video|audio|tg-document)\s[^>]*?src="(https?:[^"]*)"[^>]*>/gi, '$1\n')
+    .replace(/<ol\b([^>]*)>(?:(?!<[ou]l\b)[\s\S])*?<\/ol>/gi, numbered)
+    .replace(/<li\b[^>]*>\s*<input\b([^>]*)>/gi, (whole, attributes) => (/\schecked\b/i.test(attributes) ? '[x] ' : '[ ] '))
     .replace(/<br\s*\/?>/gi, '\n').replace(/<hr\s*\/?>/gi, '---\n\n')
     .replace(/<li\b[^>]*>(\s*<p>)?/gi, '- ').replace(/<\/p>(?=\s*<\/(li|td|th|blockquote|details)>)/gi, '')
-    .replace(/<\/t[dh]>(?=\s*<t[dh]\b)/gi, ' | ').replace(/<\/(li|tr|summary)>/gi, '\n')
+    .replace(/<\/t[dh]>(?=\s*<t[dh]\b)/gi, ' | ').replace(/<\/(li|tr|summary)>\s*/gi, '\n')
     .replace(/<\/(p|h[1-6]|pre|ul|ol|table|blockquote|aside|details|footer|figure|tg-math-block)>/gi, '\n\n')
     .replace(/<[^>]+>/g, '')).replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -67,7 +83,7 @@ export function richProblem({ html, ...rest }) {
     const reason = DEAD_BUTTONS[type.toLowerCase()];
     if (reason) return `has a "${type}" button, ${reason}`;
   }
-  return plain({ html }) || /<(img|video|audio|tg-document|tg-map)\b/i.test(html) ? null : 'must not be empty';
+  return plain({ html: html.replace(/<hr\b[^>]*>/gi, '') }) || /<(img|video|audio|tg-document|tg-map)\b/i.test(html) ? null : 'must not be empty';
 }
 
 // --- what people format in Telegram itself --------------------------------------------------

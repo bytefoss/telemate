@@ -1,5 +1,6 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { calls, db, failures, queued } from 'sdk';
 import { jobs, logEntries, notes } from '../tgcloud/schema.js';
 import { toRequest } from '../tgcloud/lib/core/reply.js';
@@ -38,6 +39,26 @@ test('without formatting, buttons and maps keep their links and quotes their aut
   assert.equal(plain(rich(html)), 'Best cake\nAsha\n\nhttps://www.google.com/maps?q=9.93,76.26\n\nOrder: https://example.com/?a=1&b=2\nCopy code: CAKE10\nSold out');
 });
 
+test('without formatting, nothing that carries information is lost', () => {
+  const same = { '<p>See <a href="https://example.com/?a=1&amp;b=2">our <b>shop</b></a>.</p>': 'See our shop (https://example.com/?a=1&b=2).',
+    '<a href="https://example.com/">example.com</a>, <a href="https://example.com">https://example.com</a>': 'example.com, https://example.com',
+    '<a href="mailto:a@example.com">Mail us</a> or <a href="tel:+911234">call</a>': 'Mail us (a@example.com) or call (+911234)',
+    '<a href="#top">Up</a> <a href="tg://user?id=5">Asha</a><a name="x"></a>': 'Up Asha',
+    '<img src="https://example.com/a.jpg"/>': 'https://example.com/a.jpg',
+    '<figure><video src="https://example.com/a.mp4" tg-spoiler></video><figcaption>Tour<cite>Asha</cite></figcaption></figure>': 'https://example.com/a.mp4\nTour\nAsha',
+    'Hi <img src="tg://emoji?id=5" alt="👍"/>': 'Hi 👍',
+    '<ul>\n<li><input type="checkbox" checked>Flour</li>\n<li><input type="checkbox">Eggs</li>\n</ul>': '[x] Flour\n[ ] Eggs',
+    '<ol><li>Mix</li><li><p>Bake</p></li></ol><ol start="3"><li>Eat</li></ol>': '1. Mix\n2. Bake\n\n3. Eat' };
+  for (const [html, text] of Object.entries(same)) assert.equal(plain(rich(html)), text);
+});
+
+test('every style in the documentation of Telegram is accepted and sent unchanged', () => {
+  const html = readFileSync(new URL('./support/rich-styles.html', import.meta.url), 'utf8');
+  assert.equal(richProblem(rich(html)), null);
+  assert.equal(toRequest({ text: rich(html) }, { first_name: 'Asha' }).params.rich_message.html, html);
+  assert.doesNotMatch(plain(rich(html)), /<\/?[a-z]/);
+});
+
 test('buttons that cannot work in a chat of the owner are refused', () => {
   const button = (attributes) => richProblem(rich(`<p>Hi <tg-button ${attributes}>x</tg-button></p>`));
   for (const type of ['web_app', 'switch_inline_query', 'switch_inline_query_current_chat', 'switch_inline_query_chosen_chat']) assert.match(button(`style="danger" type="${type}"`), new RegExp(`"${type}" button.*not allow`));
@@ -54,7 +75,7 @@ test('unknown tags, empty and wrong values are refused', () => {
   assert.equal(richProblem(rich('<h1>Hi</h1><tg-spoiler>x</tg-spoiler>')), null);
   assert.equal(richProblem(rich('<img src="https://example.com/a.jpg">')), null);
   assert.match(richProblem(rich('<p>Hi</p><script>x</script>')), /<script>/);
-  assert.match(richProblem(rich('<p> </p>')), /empty/);
+  for (const empty of ['<p> </p>', '<hr/>', '<a name="top"></a>']) assert.match(richProblem(rich(empty)), /empty/);
   assert.match(richProblem(rich('x'.repeat(20001))), /20000/);
   assert.match(richProblem({ html: '<p>a</p>', markdown: 'b' }), /must be text/);
   assert.match(richProblem({}), /must be text/);
@@ -87,7 +108,7 @@ test('a received rich message is readable, without its files', () => {
   ] } });
   assert.equal(html, '<h2>Hi <strong>&lt;you&gt;</strong></h2><ol><li>one</li></ol><details><summary>More</summary><p><a href="https://e.com">link</a></p></details>'
     + '<table><tr><th>a</th><td colspan="2">b</td></tr></table>');
-  assert.equal(text, 'Hi <you>\n\n- one\n\nMore\nlink\n\na | b');
+  assert.equal(text, 'Hi <you>\n\n1. one\n\nMore\nlink (https://e.com)\n\na | b');
 });
 
 // --- automatic replies ---

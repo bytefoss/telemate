@@ -20,8 +20,8 @@ export const canDraw = (text: RichText) => typeof text === 'string' || !text.htm
 
 export const toHtml = (text: RichText) => (typeof text === 'string' ? text.split('\n').map((line) => `<p>${escape(line)}</p>`).join('') : text.html);
 
-/** `toHtml` for the browser, which does not know that <tg-map/> is already closed. */
-export const toDraw = (text: RichText) => toHtml(text).replace(/(<tg-map [^<>]*?)\s*\/>/gi, '$1></tg-map>');
+/** `toHtml` for the editor, which does not know <ins>, nor that <tg-map/> is already closed. */
+export const toDraw = (text: RichText) => toHtml(text).replace(/(<tg-map [^<>]*?)\s*\/>/gi, '$1></tg-map>').replace(/<(\/?)ins>/gi, '<$1u>');
 
 /** The text as people get it, with sample values. Only for texts that pass `canDraw`. */
 export const preview = (text: RichText, sample: Record<string, string>) =>
