@@ -10,6 +10,12 @@ const TAGS = new Set(`a b strong i em u ins s strike del code mark sub sup br tg
   h1 h2 h3 h4 h5 h6 p pre footer hr ul ol li input blockquote cite aside details summary table caption tr th td tg-math-block
   img video audio tg-document figure figcaption tg-map tg-collage tg-slideshow tg-button tg-button-row`.split(/\s+/));
 
+const NOT_ALLOWED = 'which Telegram does not allow in messages sent for you';
+const DEAD_BUTTONS = {
+  web_app: NOT_ALLOWED, switch_inline_query: NOT_ALLOWED, switch_inline_query_current_chat: NOT_ALLOWED, switch_inline_query_chosen_chat: NOT_ALLOWED,
+  callback_data: 'which would do nothing',
+};
+
 export const isRich = (text) => typeof text === 'object' && text !== null;
 
 export const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
@@ -25,6 +31,12 @@ const decode = (html) => html.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w+));/g
 export function plain(text) {
   if (!isRich(text)) return text;
   return decode(text.html
+    .replace(/<tg-button(\s[^>]*)>([\s\S]*?)<\/tg-button>/gi, (whole, attributes, label) => {
+      const value = /\s(?:url|text)="([^"]*)"/i.exec(attributes)?.[1];
+      return `${label}${value ? `: ${value}` : ''}\n`;
+    })
+    .replace(/<tg-map\b[^>]*?\blat="([^"]*)"[^>]*?\blong="([^"]*)"[^>]*>/gi, 'https://www.google.com/maps?q=$1,$2\n\n')
+    .replace(/<cite>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n').replace(/<hr\s*\/?>/gi, '---\n\n')
     .replace(/<li\b[^>]*>(\s*<p>)?/gi, '- ').replace(/<\/p>(?=\s*<\/(li|td|th|blockquote|details)>)/gi, '')
     .replace(/<\/t[dh]>(?=\s*<t[dh]\b)/gi, ' | ').replace(/<\/(li|tr|summary)>/gi, '\n')
@@ -51,6 +63,10 @@ export function richProblem({ html, ...rest }) {
   if (html.length > MAX_HTML) return `must be at most ${MAX_HTML} characters with its formatting`;
   const unknown = [...html.matchAll(/<\/?([a-z][\w-]*)/gi)].find(([, name]) => !TAGS.has(name.toLowerCase()));
   if (unknown) return `has <${unknown[1]}>, which Telegram does not know`;
+  for (const [, type] of html.matchAll(/<tg-button(?=\s)[^>]*?\stype\s*=\s*["']?(\w+)/gi)) {
+    const reason = DEAD_BUTTONS[type.toLowerCase()];
+    if (reason) return `has a "${type}" button, ${reason}`;
+  }
   return plain({ html }) || /<(img|video|audio|tg-document|tg-map)\b/i.test(html) ? null : 'must not be empty';
 }
 

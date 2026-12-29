@@ -32,6 +32,19 @@ test('formatted text can be read without its formatting', () => {
   assert.equal(plain('a < b'), 'a < b');
 });
 
+test('without formatting, buttons and maps keep their links and quotes their author', () => {
+  const html = '<aside>Best cake<cite>Asha</cite></aside><tg-map lat="9.93" long="76.26" zoom="15"/>'
+    + '<tg-button-row><tg-button type="url" style="success" url="https://example.com/?a=1&amp;b=2">Order</tg-button><tg-button type="copy_text" text="CAKE10">Copy code</tg-button><tg-button type="disabled">Sold out</tg-button></tg-button-row>';
+  assert.equal(plain(rich(html)), 'Best cake\nAsha\n\nhttps://www.google.com/maps?q=9.93,76.26\n\nOrder: https://example.com/?a=1&b=2\nCopy code: CAKE10\nSold out');
+});
+
+test('buttons that cannot work in a chat of the owner are refused', () => {
+  const button = (attributes) => richProblem(rich(`<p>Hi <tg-button ${attributes}>x</tg-button></p>`));
+  for (const type of ['web_app', 'switch_inline_query', 'switch_inline_query_current_chat', 'switch_inline_query_chosen_chat']) assert.match(button(`style="danger" type="${type}"`), new RegExp(`"${type}" button.*not allow`));
+  assert.match(button('type=callback_data data="x"'), /"callback_data" button.*nothing/);
+  for (const good of ['type="url" url="https://example.com"', 'type="copy_text" text="use type=web_app"', 'type="disabled"', 'type="login_url" url="https://example.com"']) assert.equal(button(good), null);
+});
+
 test('joining keeps plain texts plain and escapes them next to formatted ones', () => {
   assert.equal(join('a', undefined, 'b'), 'a\n\nb');
   assert.deepEqual(join('1 < 2\nx', rich('<p>b</p>')), rich('<p>1 &lt; 2<br>x</p><p>b</p>'));

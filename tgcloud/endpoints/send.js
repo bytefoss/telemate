@@ -26,7 +26,7 @@ async function test(ownerId, text) {
 /** Sends a text to the person with this ID, now or at `when`. Without an ID it is a test for the owner. */
 export default forOwner(async ({ id, text, when }, ownerId) => {
   const problem = message(4096)(text);
-  if (problem) throw new UserError(problem);
+  if (problem) throw new UserError(`This text ${problem}.`);
   if (id === undefined) {
     await test(ownerId, text);
     return {};

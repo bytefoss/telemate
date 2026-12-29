@@ -1,22 +1,18 @@
-import { Mark, Node, mergeAttributes, type ChainedCommands } from '@tiptap/core';
+import { Mark, Node, type ChainedCommands } from '@tiptap/core';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
+import { NodeSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { BoldIcon, CodeIcon, EyeOffIcon, HighlighterIcon, ItalicIcon, LinkIcon, StrikethroughIcon, UnderlineIcon, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { address, BlockForm, blocks, NEW_BLOCKS, type Block } from '@/components/rich-blocks';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
-import { fromEditor, toHtml, type RichText } from '@/lib/rich';
+import { fromEditor, toDraw, type RichText } from '@/lib/rich';
 import { cn } from '@/lib/utils';
 
 const mark = (name: string, tag: string) => Mark.create({ name, parseHTML: () => [{ tag }], renderHTML: () => [tag, 0] });
-const Picture = Node.create({
-  name: 'picture', group: 'block', atom: true,
-  addAttributes: () => ({ src: { default: null } }),
-  parseHTML: () => [{ tag: 'img[src]' }],
-  renderHTML: ({ HTMLAttributes }) => ['img', mergeAttributes(HTMLAttributes, { alt: 'Picture' })],
-});
 /** Drawn as a box, because a real <details> folds up while someone types in it. */
 const box = (name: string, content: string, group?: string) => Node.create({
   name, content, group, defining: true,
@@ -32,7 +28,7 @@ const box = (name: string, content: string, group?: string) => Node.create({
 const extensions = [
   StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { autolink: false, openOnClick: false, protocols: ['tg'] } }),
   Table, TableRow, TableHeader.extend({ content: 'paragraph' }), TableCell.extend({ content: 'paragraph' }),
-  mark('spoiler', 'tg-spoiler'), mark('highlight', 'mark'), Picture, box('details', 'summary block+', 'block'), box('summary', 'inline*'),
+  mark('spoiler', 'tg-spoiler'), mark('highlight', 'mark'), ...blocks, box('details', 'summary block+', 'block'), box('summary', 'inline*'),
 ];
 
 const VARIABLES = {
@@ -68,16 +64,16 @@ const TABLE_TOOLS: [string, Work][] = [
   ['Add row', (c) => c.addRowAfter()], ['Add column', (c) => c.addColumnAfter()], ['Remove row', (c) => c.deleteRow()],
   ['Remove column', (c) => c.deleteColumn()], ['Remove table', (c) => c.deleteTable()],
 ];
-const address = (typed: string) => (/^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
 
 export interface VisualProps { label: string; value?: RichText; placeholder?: string; variables: boolean; onChange(value: RichText | undefined): void }
 
 export default function Visual({ label, value, placeholder, variables, onChange }: VisualProps) {
-  const [asking, setAsking] = useState<'link' | 'picture'>();
+  const [linking, setLinking] = useState(false);
   const [url, setUrl] = useState('');
+  const [form, setForm] = useState<{ block: Block; editing: boolean; key: number }>();
   const editor = useEditor({
     extensions,
-    content: value === undefined ? '' : toHtml(value),
+    content: value === undefined ? '' : toDraw(value),
     editorProps: { attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, class: 'rich min-h-32 px-3 py-2 outline-none' } },
     onUpdate: ({ editor: changed }) => onChange(fromEditor(changed.getHTML())),
   });
@@ -86,27 +82,37 @@ export default function Visual({ label, value, placeholder, variables, onChange 
     selector: ({ editor: e }) => ({
       marks: MARKS.filter(({ mark: name }) => e.isActive(name)).map(({ mark: name }) => name),
       kind: KINDS.find(({ is }) => e.isActive(...is))?.name ?? '', table: e.isActive('table'), link: e.isActive('link'), empty: e.isEmpty,
+      block: e.state.selection instanceof NodeSelection && blocks.some(({ name }) => e.isActive(name)) ? { type: e.state.selection.node.type.name, attrs: e.state.selection.node.attrs } as Block : undefined,
     }),
   });
   const run = (work: Work) => work(editor.chain().focus()).run();
-  const ask = (what: 'link' | 'picture') => {
-    setUrl(what === 'link' ? (editor.getAttributes('link').href ?? '') : '');
-    setAsking(asking === what ? undefined : what);
+  const openForm = (block: Block, editing: boolean) => {
+    setLinking(false);
+    setForm({ block, editing, key: Date.now() });
   };
-  const insert = () => {
+  const askLink = () => {
+    setForm(undefined);
+    setUrl(editor.getAttributes('link').href ?? '');
+    setLinking(!linking);
+  };
+  const setLink = () => {
     const typed = url.trim();
-    if (asking === 'picture' && typed) run((c) => c.insertContent({ type: 'picture', attrs: { src: address(typed) } }));
-    else if (asking === 'link' && !typed) run((c) => c.extendMarkRange('link').unsetLink());
-    else if (asking === 'link' && editor.state.selection.empty && !now.link) run((c) => c.insertContent({ type: 'text', text: typed, marks: [{ type: 'link', attrs: { href: address(typed) } }] }));
-    else if (asking === 'link') run((c) => c.extendMarkRange('link').setLink({ href: address(typed) }));
-    setAsking(undefined);
+    if (!typed) run((c) => c.extendMarkRange('link').unsetLink());
+    else if (editor.state.selection.empty && !now.link) run((c) => c.insertContent({ type: 'text', text: typed, marks: [{ type: 'link', attrs: { href: address(typed) } }] }));
+    else run((c) => c.extendMarkRange('link').setLink({ href: address(typed) }));
+    setLinking(false);
+  };
+  const putBlock = (block: Block) => {
+    // Adding never replaces a block that happens to be selected; editing does.
+    run((c) => (form?.editing || !now.block ? c.insertContent(block) : c.insertContentAt(editor.state.selection.to, block)));
+    setForm(undefined);
   };
   const setKind = (name: string) => {
     const [old, next] = [now.kind, name].map((kind) => KINDS.find((entry) => entry.name === kind)?.toggle);
     run((c) => { if (old) c = old(c); return next ? next(c) : c; });
   };
   const add = (name: string) => {
-    if (name === 'Picture') ask('picture');
+    if (NEW_BLOCKS[name]) openForm(NEW_BLOCKS[name], false);
     else run(ADD[name] ?? ((c) => c.insertContent(`{${name}}`)));
   };
   const tool = (name: string, Icon: LucideIcon, on: boolean, act: () => void) => (
@@ -122,7 +128,7 @@ export default function Visual({ label, value, placeholder, variables, onChange 
       <div role="toolbar" aria-label={`Formatting for ${label}`} className="rich-tools border-b p-1">
         <div className="flex">
           {MARKS.map(({ name, Icon, mark: type }) => tool(name, Icon, now.marks.includes(type), () => run((c) => c.toggleMark(type))))}
-          {tool('Link', LinkIcon, now.link || asking === 'link', () => ask('link'))}
+          {tool('Link', LinkIcon, now.link || linking, askLink)}
         </div>
         <div className="flex justify-between">
           <NativeSelect aria-label="Kind of text" className={picker} value={now.kind} onChange={(event) => setKind(event.target.value)}>
@@ -131,7 +137,7 @@ export default function Visual({ label, value, placeholder, variables, onChange 
           </NativeSelect>
           <NativeSelect aria-label="Add something" className={picker} value="" onChange={(event) => add(event.target.value)}>
             <NativeSelectOption value="" disabled>Add…</NativeSelectOption>
-            {['Picture', ...Object.keys(ADD)].map((name) => <NativeSelectOption key={name} disabled={name === 'Table' && now.table}>{name}</NativeSelectOption>)}
+            {[...Object.keys(NEW_BLOCKS), ...Object.keys(ADD)].map((name) => <NativeSelectOption key={name} disabled={name === 'Table' && now.table}>{name}</NativeSelectOption>)}
             {variables && (
               <NativeSelectOptGroup label="Filled in when it is sent">
                 {Object.entries(VARIABLES).map(([name, about]) => <NativeSelectOption key={name} value={name}>{about}</NativeSelectOption>)}
@@ -144,11 +150,18 @@ export default function Visual({ label, value, placeholder, variables, onChange 
             {TABLE_TOOLS.map(([name, work]) => <Button key={name} type="button" variant="ghost" size="sm" className="h-11 px-2.5 text-link" onMouseDown={(event) => event.preventDefault()} onClick={() => run(work)}>{name}</Button>)}
           </div>
         )}
-        {asking && (
+        {now.block && !form && (
+          <div className="flex border-t">
+            <Button type="button" variant="ghost" size="sm" className="h-11 px-2.5 text-link" onMouseDown={(event) => event.preventDefault()} onClick={() => openForm(now.block!, true)}>Change it</Button>
+            <Button type="button" variant="ghost" size="sm" className="h-11 px-2.5 text-link" onMouseDown={(event) => event.preventDefault()} onClick={() => run((c) => c.deleteSelection())}>Remove it</Button>
+          </div>
+        )}
+        {form && <BlockForm key={form.key} block={form.block} editing={form.editing} onDone={putBlock} onCancel={() => setForm(undefined)} />}
+        {linking && (
           <div className="flex gap-2 border-t p-2">
-            <Input autoFocus type="text" inputMode="url" autoCapitalize="none" aria-label={asking === 'link' ? 'Address of the link' : 'Public address of the picture'} placeholder={asking === 'link' ? 'https://example.com' : 'https://example.com/picture.jpg'} value={url}
-              onChange={(event) => setUrl(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); insert(); } }} />
-            <Button type="button" onClick={insert}>{asking === 'link' && now.link && !url.trim() ? 'Remove' : 'Insert'}</Button>
+            <Input autoFocus type="text" inputMode="url" autoCapitalize="none" aria-label="Address of the link" placeholder="https://example.com" value={url}
+              onChange={(event) => setUrl(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setLink(); } }} />
+            <Button type="button" onClick={setLink}>{now.link && !url.trim() ? 'Remove' : 'Insert'}</Button>
           </div>
         )}
       </div>
