@@ -1,0 +1,21 @@
+{
+  "name": "telemate-guide",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "settings": "node --disable-warning=ExperimentalWarning --import ../tests/support/register.js scripts/settings.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.2.0",
+    "@fontsource-variable/figtree": "^5.2.0",
+    "vitepress": "1.6.4"
+  },
+  "overrides": {
+    "vite": "^7.0.0",
+    "esbuild": "^0.28.0"
+  }
+}

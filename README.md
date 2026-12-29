@@ -1,3 +1,5 @@
+<img src="site/public/logo.svg" alt="" width="96">
+
 # TeleMate
 
 An open-source personal secretary for Telegram.
@@ -8,7 +10,7 @@ TeleMate is an unofficial project. It is not affiliated with or endorsed by Tele
 
 | Mini App | Bot chat | In a chat |
 |---|---|---|
-| _Screenshot to come_ | _Screenshot to come_ | _Screenshot to come_ |
+| <img src="site/public/shots/app-home.png" alt="Home page of the Mini App" width="240"> | <img src="site/public/shots/bot-order.png" alt="A new order in the bot chat" width="280"> | <img src="site/public/shots/chat-away.png" alt="A visitor gets an away message" width="280"> |
 
 ## What it does
 
@@ -32,7 +34,7 @@ A mode is a set of starting values. Every feature works in every mode, and you c
 | Message log, name history | Off | Off | Off |
 | Automatic profile, account tools | Off | Off | Off |
 
-[FEATURES.md](FEATURES.md) explains each feature in detail. Hidden features are off and appear under **More features**. AI replies start as suggestions that you approve.
+The [guide](site/guide/what-is-telemate.md) shows how to set up and use everything, with pictures. [FEATURES.md](FEATURES.md) explains each feature in detail. Hidden features are off and appear under **More features**. AI replies start as suggestions that you approve.
 
 ## Set up
 

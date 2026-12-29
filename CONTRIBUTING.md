@@ -48,6 +48,18 @@ Menus, help, checks and the Mini App follow from this. For a setting of type `li
 
 If it asks another service, use `lookup` in `lib/services/` and set `slow: true`.
 
+## The guide
+
+The website is in `site/`, made with [VitePress](https://vitepress.dev). It has its own packages:
+
+```sh
+cd site
+npm install
+npm run dev
+```
+
+The tables of settings and commands come from the code. After changing a setting or command, run `npm run settings` in `site/`. Pictures are in `site/public/shots/`. Use invented people, and hide usernames, IDs and phone numbers.
+
 ## Add a mode
 
 You can make a mode without code: `/mode save <name>`, then `/export`. For a built-in one, add its ID to `MODES` in `lib/settings/ownmodes.js`, its values to `modes: { … }` in the settings it changes, and the texts `choice.<id>` and `people.<id>`.
