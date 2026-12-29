@@ -14,7 +14,7 @@ const MAX_RETRIES = 3;
 
 /**
  * The only way to write in a connected chat. Checks the right and the 24-hour window first.
- * When Telegram refuses a rich message, its `fallback` is sent, so the person still gets the text.
+ * When Telegram refuses a formatted message, its `fallback` is sent, so the person still gets the text.
  *   edit         ID of the owner's message to turn into this one. Falls back to sending.
  *   manual       The owner asked for it, so a failure is always reported to them, and a chat
  *                without any recorded history is tried instead of treated as closed.
@@ -23,9 +23,8 @@ const MAX_RETRIES = 3;
  */
 export async function sendAsOwner(connection, chat, request, { attempt = 0, edit, manual = false, deleteAfter } = {}) {
   const { method, params, fallback } = request;
-  const said = fallback?.params ?? params;
-  const about = { name: chat.name, text: said.text ?? said.caption ?? t('no_text') };
-  const text = params.text ?? (fallback && about.text); // what the log and the AI read
+  const text = request.said ?? params.text; // what the log and the AI read
+  const about = { name: chat.name, text: text ?? params.caption ?? t('no_text') };
   const target = { business_connection_id: connection.id, chat_id: chat.chatId };
   const done = async (status, messageId, message) => {
     try {
@@ -65,8 +64,8 @@ export async function sendAsOwner(connection, chat, request, { attempt = 0, edit
     }
     logError('sendAsOwner', error);
     if (fallback) {
-      const told = `richrefused:${connection.ownerId}`;
-      if (await kv.add(told, 1, { ttl: 86400 })) await notifyOwner(connection, t('rich_refused', { ...about, reason: error.description }));
+      const [notice, days] = /RICH_MESSAGE_UNSUPPORTED/.test(error.description) ? ['rich_premium', 30] : ['rich_refused', 1];
+      if (await kv.add(`${notice}:${connection.ownerId}`, 1, { ttl: days * 86400 })) await notifyOwner(connection, t(notice, { ...about, reason: error.description }));
       return sendAsOwner(connection, chat, fallback, { edit, manual, deleteAfter });
     }
     if (manual) await notifyOwner(connection, t('not_sent', about));

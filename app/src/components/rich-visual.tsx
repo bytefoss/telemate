@@ -9,6 +9,7 @@ import { address, BlockForm, blocks, NEW_BLOCKS, type Block } from '@/components
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
+import { useApp } from '@/lib/app';
 import { fromEditor, toDraw, type RichText } from '@/lib/rich';
 import { cn } from '@/lib/utils';
 
@@ -35,6 +36,9 @@ const VARIABLES = {
   first_name: 'Their first name', owner_name: 'Your name', business_name: 'Business name', date: 'Date today', time: 'Time now',
   hours: 'Opening hours', back_at: 'When you are back', reason: 'Why you are away',
 };
+
+/** What an ordinary message can show too. Everything else needs Telegram Premium. */
+const WITHOUT_PREMIUM = ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Hide until tapped', 'Code', 'Quote', 'Buttons'];
 
 type Work = (chain: ChainedCommands) => ChainedCommands;
 const MARKS: { name: string; Icon: LucideIcon; mark: string }[] = [
@@ -68,6 +72,8 @@ const TABLE_TOOLS: [string, Work][] = [
 export interface VisualProps { label: string; value?: RichText; placeholder?: string; variables: boolean; onChange(value: RichText | undefined): void }
 
 export default function Visual({ label, value, placeholder, variables, onChange }: VisualProps) {
+  const { premium } = useApp();
+  const offered = (name: string) => premium || WITHOUT_PREMIUM.includes(name);
   const [linking, setLinking] = useState(false);
   const [url, setUrl] = useState('');
   const [form, setForm] = useState<{ block: Block; editing: boolean; key: number }>();
@@ -127,17 +133,17 @@ export default function Visual({ label, value, placeholder, variables, onChange 
     <div className="rounded-md border border-input focus-within:border-ring">
       <div role="toolbar" aria-label={`Formatting for ${label}`} className="rich-tools border-b p-1">
         <div className="flex">
-          {MARKS.map(({ name, Icon, mark: type }) => tool(name, Icon, now.marks.includes(type), () => run((c) => c.toggleMark(type))))}
+          {MARKS.filter(({ name, mark: type }) => offered(name) || now.marks.includes(type)).map(({ name, Icon, mark: type }) => tool(name, Icon, now.marks.includes(type), () => run((c) => c.toggleMark(type))))}
           {tool('Link', LinkIcon, now.link || linking, askLink)}
         </div>
         <div className="flex justify-between">
           <NativeSelect aria-label="Kind of text" className={picker} value={now.kind} onChange={(event) => setKind(event.target.value)}>
             <NativeSelectOption value="">Text</NativeSelectOption>
-            {KINDS.map(({ name }) => <NativeSelectOption key={name}>{name}</NativeSelectOption>)}
+            {KINDS.filter(({ name }) => offered(name) || name === now.kind).map(({ name }) => <NativeSelectOption key={name}>{name}</NativeSelectOption>)}
           </NativeSelect>
           <NativeSelect aria-label="Add something" className={picker} value="" onChange={(event) => add(event.target.value)}>
             <NativeSelectOption value="" disabled>Add…</NativeSelectOption>
-            {[...Object.keys(NEW_BLOCKS), ...Object.keys(ADD)].map((name) => <NativeSelectOption key={name} disabled={name === 'Table' && now.table}>{name}</NativeSelectOption>)}
+            {[...Object.keys(NEW_BLOCKS), ...Object.keys(ADD)].filter(offered).map((name) => <NativeSelectOption key={name} disabled={name === 'Table' && now.table}>{name}</NativeSelectOption>)}
             {variables && (
               <NativeSelectOptGroup label="Filled in when it is sent">
                 {Object.entries(VARIABLES).map(([name, about]) => <NativeSelectOption key={name} value={name}>{about}</NativeSelectOption>)}

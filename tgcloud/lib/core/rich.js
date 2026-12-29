@@ -27,11 +27,10 @@ const decode = (html) => html.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w+));/g
   return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
 });
 
-/** The text without its formatting: for lists, logs, the AI, and people when Telegram refuses the rich message. */
 // An address people would lose without the formatting, unless the text already shows it.
 const withAddress = (whole, href, inner) => {
   const target = /^(?:https?:\/\/|mailto:|tel:)/i.test(href) ? href.replace(/^(?:mailto|tel):/i, '') : '';
-  const bare = (value) => value.replace(/<[^>]+>/g, '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
+  const bare = (value) => value.replace(/<[^>]+>|\uE000\d+\uE001/g, '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
   return !target || bare(inner) === bare(target) ? inner : `${inner} (${target})`;
 };
 const numbered = (list, start) => {
@@ -39,10 +38,17 @@ const numbered = (list, start) => {
   return list.replace(/<li\b[^>]*>(\s*<p>)?/gi, () => `${number++}. `);
 };
 
-export function plain(text) {
-  if (!isRich(text)) return text;
-  return decode(text.html
-    .replace(/<tg-button(\s[^>]*)>([\s\S]*?)<\/tg-button>/gi, (whole, attributes, label) => {
+// A line break in HTML is only a space, and nothing at all beside a block. Code keeps its lines.
+const BLOCK = '</?(?:p|h[1-6]|ul|ol|li|table|caption|tr|t[dh]|blockquote|aside|details|summary|pre|hr|br|footer|fig|img|video|audio|tg-(?:button-row|map|collage|slideshow|math-block|document))';
+const BESIDE = [new RegExp(`\\s*\\n\\s*(?=${BLOCK})`, 'gi'), new RegExp(`(${BLOCK}[^>]*>)\\s*\\n\\s*`, 'gi')];
+const oneLine = (html) => html.split(/(<pre\b[\s\S]*?<\/pre>)/i)
+  .map((part, i) => (i % 2 ? part : part.replace(BESIDE[0], '').replace(BESIDE[1], '$1').replace(/\s*\n\s*/g, ' ').trim())).join('');
+
+/** Lays out HTML as lines of text. */
+function flatten(html) {
+  return decode(oneLine(html)
+    .replace(/((?:[^>\s]|<\/(?:b|strong|i|em|u|ins|s|strike|del|code|mark|su[bp]|a|tg-spoiler|tg-button)>))\s*(?=<(?:([ou]l)|p|h[1-6r]|pre|table|blockquote|aside|details|figure|tg-(?:map|collage|slideshow|math-block|button-row))\b)/gi, (whole, end, list) => `${end}\n${list ? '' : '\n'}`)
+    .replace(/<tg-button(\s[^>]*)>([\s\S]*?)<\/tg-button>\s*/gi, (whole, attributes, label) => {
       const value = /\s(?:url|text)="([^"]*)"/i.exec(attributes)?.[1];
       return `${label}${value ? `: ${value}` : ''}\n`;
     })
@@ -55,9 +61,57 @@ export function plain(text) {
     .replace(/<li\b[^>]*>\s*<input\b([^>]*)>/gi, (whole, attributes) => (/\schecked\b/i.test(attributes) ? '[x] ' : '[ ] '))
     .replace(/<br\s*\/?>/gi, '\n').replace(/<hr\s*\/?>/gi, '---\n\n')
     .replace(/<li\b[^>]*>(\s*<p>)?/gi, '- ').replace(/<\/p>(?=\s*<\/(li|td|th|blockquote|details)>)/gi, '')
-    .replace(/<\/t[dh]>(?=\s*<t[dh]\b)/gi, ' | ').replace(/<\/(li|tr|summary)>\s*/gi, '\n')
-    .replace(/<\/(p|h[1-6]|pre|ul|ol|table|blockquote|aside|details|footer|figure|tg-math-block)>/gi, '\n\n')
+    .replace(/<\/t[dh]>(?=\s*<t[dh]\b)/gi, ' | ').replace(/<\/(li|tr|summary|caption)>\s*/gi, '\n')
+    .replace(/<\/(p|h[1-6]|pre|ul|ol|table|blockquote|aside|details|footer|figure|tg-(?:math-block|collage|slideshow))>/gi, '\n\n')
     .replace(/<[^>]+>/g, '')).replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** The text without its formatting: for lists, logs, the AI, and people when nothing else can be sent. */
+export const plain = (text) => (isRich(text) ? flatten(text.html) : text);
+
+// --- ordinary messages, which need no Telegram Premium --------------------------------------
+// https://core.telegram.org/bots/api#html-style
+const ORDINARY = new Set('b strong i em u ins s strike del code pre tg-spoiler blockquote a tg-emoji tg-time p br'.split(' '));
+const INSTEAD = { h1: 'b', h2: 'b', h3: 'b', h4: 'b', h5: 'b', h6: 'b', th: 'b', summary: 'b', mark: 'b', aside: 'blockquote' };
+const WEB_LINK = /^<a\s[^>]*?href="(?:https?:\/\/|tg:\/\/user\?)/i;
+const ROW = /<tg-button-row\b[\s\S]*?<\/tg-button-row>/gi;
+const attribute = (attributes, name) => decode(new RegExp(`\\s${name}="([^"]*)"`, 'i').exec(attributes)?.[1] ?? '');
+
+function keyboardRow(html) {
+  return [...html.matchAll(/<tg-button(\s[^>]*)>([\s\S]*?)<\/tg-button>/gi)].flatMap(([, attributes, label]) => {
+    const [url, copy, style] = ['url', 'text', 'style'].map((name) => attribute(attributes, name));
+    if (!url && !copy) return [];
+    return [{ text: flatten(label), ...(url ? { url } : { copy_text: { text: copy } }), ...(['danger', 'success', 'primary'].includes(style) && { style }) }];
+  });
+}
+
+/**
+ * The closest an ordinary message can get: { html, buttons, same }. `same` says that nothing is
+ * missing from it, so there is no need for a rich message.
+ */
+export function ordinary(source) {
+  const body = source.replace(/(?:<tg-button-row\b(?:(?!<\/tg-button-row>)[\s\S])*<\/tg-button-row>\s*)+$/i, '');
+  const tags = [...body.matchAll(/<(\/?)([a-z][\w-]*)[^>]*>/gi)];
+  const same = tags.every(([tag, close, name]) => ORDINARY.has(name.toLowerCase()) && (close || name.toLowerCase() !== 'a' || WEB_LINK.test(tag)))
+    && [...source.slice(body.length).matchAll(/<tg-button(\s[^>]*)>/gi)].every(([, attributes]) => /^(url|copy_text)$/.test(attribute(attributes, 'type')));
+
+  // Tags that stay are swapped for numbers, so that they survive the layout and the escaping.
+  const kept = [];
+  const keep = (tag) => `\uE000${kept.push(tag) - 1}\uE001`;
+  const marked = source.replace(/[\uE000\uE001]/g, '').replace(ROW, '')
+    .replace(/<pre>\s*<code>([\s\S]*?)<\/code>\s*<\/pre>/gi, '<pre>$1</pre>')
+    .replace(/(<a\s[^>]*>)([\s\S]*?)<\/a>/gi, (whole, open, inner) => (WEB_LINK.test(open) ? `${keep(`<a href="${escapeHtml(attribute(open, 'href'))}">`)}${inner}${keep('</a>')}` : whole))
+    .replace(/<(\/?)([a-z][\w-]*)([^>]*)>/gi, (tag, close, found) => {
+      const name = found.toLowerCase();
+      if (INSTEAD[name]) return close ? keep(`</${INSTEAD[name]}>`) + tag : tag + keep(`<${INSTEAD[name]}>`);
+      if (['a', 'p', 'br'].includes(name) || !ORDINARY.has(name)) return tag;
+      if (['pre', 'blockquote'].includes(name)) return close ? keep(tag) + tag : tag + keep(tag);
+      return keep(tag);
+    });
+  const text = flatten(marked);
+  const html = escapeHtml(text).replace(/\n+(?=\uE000(\d+)\uE001)/g, (lines, n) => (kept[n] === '</blockquote>' ? '' : lines)).replace(/\uE000(\d+)\uE001/g, (_, n) => kept[n])
+    .replace(/(<blockquote[^>]*>)\n+/g, '$1');
+  return { html, buttons: [...source.matchAll(ROW)].map(([row]) => keyboardRow(row)).filter((row) => row.length), same, empty: !text.replace(/\uE000\d+\uE001/g, '').trim() };
 }
 
 const toHtml = (text) => (isRich(text) ? text.html : text.split(/\n{2,}/).filter((part) => part.trim())

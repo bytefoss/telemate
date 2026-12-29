@@ -1,5 +1,5 @@
 import { t } from '../locales/index.js';
-import { fillText, isRich, plain } from './rich.js';
+import { fillText, isRich, ordinary, plain } from './rich.js';
 import { formatDate, formatMoment, formatTime, now } from './time.js';
 
 const LIMIT = { text: 4096, caption: 1024 };
@@ -36,19 +36,33 @@ export const sampleVariables = (connection, settings) => variables({
 
 /**
  * Turns a reply ({ text, media, buttons }) into a Bot API method and its parameters. A formatted
- * text becomes a rich message, with the same reply in plain text as `fallback`.
+ * text becomes a rich message only when an ordinary one cannot show it, because Telegram takes
+ * those only from accounts with Premium. `fallback` is the next simpler request to try, and
+ * `said` the text without formatting.
  */
 export function toRequest({ text, media, buttons, entities }, vars) {
   if (isRich(text)) {
     const [type, embed] = media ? EMBED[media.type] : [];
     const { html } = fillText(text, vars);
+    const said = plain({ html });
+    const bare = { ...toRequest({ text: said, media, buttons }, {}), said };
+    const simple = ordinary(html);
+    const field = media ? 'caption' : 'text';
+    const fits = said.length <= LIMIT[field] && !simple.empty;
+    const rows = [...simple.buttons, ...(buttons ?? [])];
+    const easy = fits ? {
+      method: bare.method, said, fallback: bare,
+      params: { ...bare.params, [field]: simple.html, parse_mode: 'HTML', ...(rows.length && { reply_markup: { inline_keyboard: rows } }) },
+    } : bare;
+    if (fits && simple.same) return easy;
     return {
       method: 'sendRichMessage',
       params: {
         rich_message: media ? { html: embed + html, media: [{ id: 'file', media: { type, media: media.file } }] } : { html },
         ...(buttons && { reply_markup: { inline_keyboard: buttons } }),
       },
-      fallback: toRequest({ text: plain(text), media, buttons }, vars),
+      said,
+      fallback: easy,
     };
   }
   const field = media ? 'caption' : 'text';

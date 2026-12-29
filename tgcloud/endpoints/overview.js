@@ -6,13 +6,13 @@ import { report } from '../lib/core/stats.js';
 import { now } from '../lib/core/time.js';
 import { configProblems, loadSettings } from '../lib/settings/index.js';
 
-export default forOwner(async (input, ownerId) => {
+export default forOwner(async (input, ownerId, premium) => {
   const connection = await activeConnection(ownerId);
   const settings = await loadSettings(ownerId);
   const { pause, away } = await getState(ownerId);
   const waiting = connection ? await waitingChats(connection, now(), 20) : [];
   return {
-    connected: Boolean(connection), rights: connection?.rights ?? {}, repliesOn: settings.get('auto_reply.enabled'),
+    premium, connected: Boolean(connection), rights: connection?.rights ?? {}, repliesOn: settings.get('auto_reply.enabled'),
     paused: pause ?? false, away: away ?? false, mode: settings.mode().name, timezone: settings.get('timezone'),
     statuses: Object.keys(settings.get('away.statuses')),
     waiting: waiting.map(({ id, name, waitingSince }) => ({ id, name, since: waitingSince })),

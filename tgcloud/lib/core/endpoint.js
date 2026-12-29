@@ -7,14 +7,14 @@ import { logError } from './log.js';
 import { hasOwner, isOwner } from './owner.js';
 
 /**
- * Wraps an endpoint: run(input, ownerId). The owner comes from the init data the platform
+ * Wraps an endpoint: run(input, ownerId, premium). The owner, and whether they have Telegram Premium, comes from the init data the platform
  * verified, never from the input.
  */
 export const forOwner = (run) => async (input, ctx) => {
   const id = ctx?.initData?.user?.id;
   if (!isOwner(id)) throw new EndpointError(id && !hasOwner() ? t('no_owner', { id }) : t('app_not_owner'), { code: 'NOT_OWNER' });
   try {
-    return await run(input ?? {}, id);
+    return await run(input ?? {}, id, Boolean(ctx.initData.user.is_premium));
   } catch (error) {
     if (error instanceof UserError) throw new EndpointError(error.message, { code: error.code });
     logError('endpoint', error); // the platform would log the message, which can quote what people wrote

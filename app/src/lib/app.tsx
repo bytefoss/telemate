@@ -8,6 +8,8 @@ interface App {
   /** Shows a short message at the bottom, also read out by screen readers. */
   say(text: string): void;
   timezone: string;
+  /** The owner has Telegram Premium, which Telegram asks for headings, lists, tables and more. */
+  premium: boolean;
 }
 export const AppContext = createContext<App | null>(null);
 export const useApp = () => useContext(AppContext)!;

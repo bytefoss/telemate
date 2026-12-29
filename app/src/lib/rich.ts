@@ -18,6 +18,9 @@ const BLOCKS = new RegExp([
 const DRAWABLE = /<\/?(?:p|br|strong|b|em|i|u|ins|s|del|strike|mark|code|pre|tg-spoiler|h[1-3]|ul|ol|li|blockquote|hr|table|tr|th|td|details|summary)\s*\/?>|<a href="(?:https?|mailto|tel|tg):[^"<>]*">|<\/a>|<img src="https?:[^"<>]*"\s*\/?>|<code class="language-[\w+#-]*">/gi;
 export const canDraw = (text: RichText) => typeof text === 'string' || !text.html.replace(BLOCKS, '').replace(DRAWABLE, '').includes('<');
 
+/** Whether only accounts with Telegram Premium can send this as it is. */
+export const needsPremium = (text: RichText) => typeof text !== 'string' && /<(?:a href="(?:mailto|tel):|h[1-6]|[ou]l|table|details|hr|mark|img|video|audio|figure|aside|footer|sub|sup|tg-(?:map|collage|slideshow|document|math(?:-block)?))(?!\w)/i.test(text.html);
+
 export const toHtml = (text: RichText) => (typeof text === 'string' ? text.split('\n').map((line) => `<p>${escape(line)}</p>`).join('') : text.html);
 
 /** `toHtml` for the editor, which does not know <ins>, nor that <tg-map/> is already closed. */

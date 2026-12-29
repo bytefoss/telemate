@@ -46,6 +46,7 @@ export interface Overview {
   away: false | { until: number | null; reason: string | null };
   mode: string;
   timezone: string;
+  premium: boolean;
   statuses: string[];
   waiting: { id: number; name: string; since: number }[];
   week: Report;

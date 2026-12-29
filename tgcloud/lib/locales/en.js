@@ -10,7 +10,8 @@ export const en = {
     'TeleMate does not have permission to {right}, so it skipped that.\n\nOpen Telegram Settings, find this bot under your connected chatbots and allow it.',
   'right.can_reply': 'reply to messages',
   'right.can_delete_all_messages': 'delete messages',
-  rich_refused: 'Telegram did not accept the formatting of your message to {name}, so it was sent without its formatting.\n\nWhat Telegram says: {reason}\n\nOpen the text in the Mini App and use "Send me a test" to find out what is wrong. You get this notice at most once a day.',
+  rich_premium: 'Your message to {name} was sent in a simpler form. Telegram shows headings, lists, tables, pictures in a text and maps only from accounts with Telegram Premium, and yours has none.\n\nBold, links, quotes, buttons and other basic formatting work without it. You get this notice at most once a month.',
+  rich_refused: 'Telegram did not accept the formatting of your message to {name}, so it was sent in a simpler form.\n\nWhat Telegram says: {reason}\n\nOpen the text in the Mini App and use "Send me a test" to find out what is wrong. You get this notice at most once a day.',
   not_sent: 'TeleMate could not send this to {name}:\n\n{text}',
   window_closed:
     'TeleMate could not send a message to {name}: they have not written in the last 24 hours, so Telegram does not allow it. You can send it yourself:\n\n{text}',

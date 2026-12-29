@@ -97,14 +97,12 @@ async function showInBot(command, result, context) {
     return say({ text: t('sent_to', { name: chat.name }) });
   }
   if (result.reply || result.request) {
-    const { method, params, fallback } = await requestOf(result, context);
-    try {
-      return await say(params, method);
-    } catch (error) {
-      if (!(error instanceof BotApiError) || !fallback) throw error;
-      logError('rich message', error);
-      return say(fallback.params, fallback.method);
-    }
+    const attempt = ({ method, params, fallback }) => say(params, method).catch((problem) => {
+      if (!(problem instanceof BotApiError) || !fallback) throw problem;
+      logError('formatted message', problem);
+      return attempt(fallback);
+    });
+    return attempt(await requestOf(result, context));
   }
   return say({ text: text.slice(0, 4096), ...(reply_markup && { reply_markup }), ...(entities && { entities }) });
 }

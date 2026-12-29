@@ -11,10 +11,11 @@ import { t } from '../lib/locales/index.js';
 import { loadSettings } from '../lib/settings/index.js';
 import { message } from '../lib/settings/types.js';
 
-/** Shows the owner a text in the bot chat, exactly as Telegram draws it. */
-async function test(ownerId, text) {
+/** Shows the owner a text in the bot chat, as people get it. The bot itself could send more than an account without Premium. */
+async function test(ownerId, text, premium) {
   const vars = sampleVariables(await activeConnection(ownerId), await loadSettings(ownerId));
-  const { method, params } = toRequest({ text }, vars);
+  const request = toRequest({ text }, vars);
+  const { method, params } = request.method === 'sendRichMessage' && !premium ? request.fallback : request;
   try {
     await api[method]({ chat_id: ownerId, ...params });
   } catch (error) {
@@ -24,11 +25,11 @@ async function test(ownerId, text) {
 }
 
 /** Sends a text to the person with this ID, now or at `when`. Without an ID it is a test for the owner. */
-export default forOwner(async ({ id, text, when }, ownerId) => {
+export default forOwner(async ({ id, text, when }, ownerId, premium) => {
   const problem = message(4096)(text);
   if (problem) throw new UserError(`This text ${problem}.`);
   if (id === undefined) {
-    await test(ownerId, text);
+    await test(ownerId, text, premium);
     return {};
   }
   const { chat, connection } = await chatOf(ownerId, id);

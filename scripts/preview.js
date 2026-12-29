@@ -39,7 +39,7 @@ const api = {
       const name = req.url.slice(1);
       try {
         if (!names.includes(name)) throw new EndpointError('Unknown endpoint');
-        const result = await (await load(name)).default(JSON.parse(body || '{}'), { initData: { user: OWNER } });
+        const result = await (await load(name)).default(JSON.parse(body || '{}'), { initData: { user: { ...OWNER, is_premium: true } } });
         res.end(JSON.stringify({ result }));
       } catch (error) {
         res.end(JSON.stringify({ error: error instanceof EndpointError ? error.message : 'Internal error' }));

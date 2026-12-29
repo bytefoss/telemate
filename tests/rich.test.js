@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { calls, db, failures, queued } from 'sdk';
 import { jobs, logEntries, notes } from '../tgcloud/schema.js';
 import { toRequest } from '../tgcloud/lib/core/reply.js';
+import overview from '../tgcloud/endpoints/overview.js';
 import { formatted, join, plain, readable, richProblem } from '../tgcloud/lib/core/rich.js';
 import { setSetting } from '../tgcloud/lib/settings/index.js';
 import { definitions } from '../tgcloud/lib/settings/definitions.js';
@@ -19,7 +20,7 @@ const setup = async (values = {}) => {
   reset({ welcome: { enabled: false }, ...values });
   await connect();
 };
-const htmlOf = (call) => call.params.rich_message?.html;
+const htmlOf = (call) => call.params.rich_message?.html ?? (call.params.parse_mode === 'HTML' ? call.params.text : undefined);
 const lastEdit = () => calls.findLast((c) => c.method === 'editMessageText');
 const lastNote = async () => (await db.select().from(notes).all()).at(-1)?.reply;
 const refuseRich = () => { failures.sendRichMessage = { code: 400, description: 'Bad Request: rich messages are not allowed' }; };
@@ -57,6 +58,68 @@ test('every style in the documentation of Telegram is accepted and sent unchange
   assert.equal(richProblem(rich(html)), null);
   assert.equal(toRequest({ text: rich(html) }, { first_name: 'Asha' }).params.rich_message.html, html);
   assert.doesNotMatch(plain(rich(html)), /<\/?[a-z]/);
+});
+
+// --- without Telegram Premium ---
+test('what an ordinary message can show is sent as one, so it needs no Premium', () => {
+  const html = '<p>Hi <strong>{first_name}</strong> &hellip;<br><a href="https://e.com/?a=1&amp;b=2">shop</a></p><p><em>x</em></p>\n<blockquote><p>q</p></blockquote><pre><code>  a &lt; b\n\n  c</code></pre>'
+    + '<tg-button-row align="center"><tg-button type="url" style="success" url="https://e.com/?a=1&amp;b=2">Go &amp; see</tg-button><tg-button type="copy_text" text="C10">Copy</tg-button></tg-button-row>';
+  const { method, params, fallback } = toRequest({ text: rich(html), buttons: [[{ text: 'Own', url: 'https://o.com' }]] }, { first_name: '<Asha>' });
+  assert.equal(method, 'sendMessage');
+  assert.equal(params.parse_mode, 'HTML');
+  assert.equal(params.text, 'Hi <strong>&lt;Asha&gt;</strong> …\n<a href="https://e.com/?a=1&amp;b=2">shop</a>\n\n<em>x</em>\n\n<blockquote>q</blockquote>\n\n<pre>  a &lt; b\n\n  c</pre>');
+  assert.equal(toRequest({ text: rich('a<blockquote>b</blockquote>c') }, {}).params.text, 'a\n\n<blockquote>b</blockquote>\n\nc');
+  assert.deepEqual(params.reply_markup.inline_keyboard, [
+    [{ text: 'Go & see', url: 'https://e.com/?a=1&b=2', style: 'success' }, { text: 'Copy', copy_text: { text: 'C10' } }], [{ text: 'Own', url: 'https://o.com' }]]);
+  assert.equal(fallback.params.parse_mode, undefined);
+  assert.match(fallback.params.text, /^Hi <Asha> …\nshop \(https/);
+});
+
+test('a block after loose text starts on its own line', () => {
+  const html = 'Our <b>menu</b><ul><li>Tea<ul><li>Green</li></ul></li></ul>Hours<h2>Today</h2><table><caption>Prices</caption><tr><td>5</td></tr></table><tg-collage><img src="https://e.com/a.jpg"/></tg-collage>End<pre>x</pre>\nPick:\n<tg-button type="url" url="https://e.com">Go</tg-button>\n<tg-button type="disabled">No</tg-button>';
+  assert.equal(plain(rich(html)), 'Our menu\n- Tea\n- Green\n\nHours\n\nToday\n\nPrices\n5\n\nhttps://e.com/a.jpg\n\nEnd\n\nx\n\nPick: Go: https://e.com\nNo');
+});
+
+test('styles that need Premium are replaced by the closest ordinary ones when refused', () => {
+  const html = '<h2>Menu</h2><ul>\n<li><p>Tea</p></li>\n<li>Cake</li></ul><table><tr><th>Day</th><td>Mon</td></tr></table><p><mark>New</mark> x<sup>2</sup> <a href="mailto:a@e.com">Mail</a></p><tg-button-row><tg-button type="url" url="https://e.com">Go</tg-button></tg-button-row><p>End</p>';
+  const { method, fallback } = toRequest({ text: rich(html) }, {});
+  assert.equal(method, 'sendRichMessage');
+  assert.equal(fallback.params.text, '<b>Menu</b>\n\n- Tea\n- Cake\n\n<b>Day</b> | Mon\n\n<b>New</b> x2 Mail (a@e.com)\n\nEnd');
+  assert.deepEqual(fallback.params.reply_markup.inline_keyboard, [[{ text: 'Go', url: 'https://e.com' }]]);
+  assert.match(fallback.fallback.params.text, /^Menu\n\n- Tea/);
+  for (const needs of ['<hr/>a', '<p>a</p><img src="https://e.com/a.jpg"/>', '<p><a href="#x">a</a></p>', '<p>a <tg-button type="url" url="https://e.com">b</tg-button></p>', '<p>a</p><tg-button-row><tg-button type="disabled">b</tg-button></tg-button-row>', `<p><b>${'a'.repeat(4097)}</b></p>`]) {
+    assert.equal(toRequest({ text: rich(needs) }, {}).method, 'sendRichMessage', needs.slice(0, 60));
+  }
+});
+
+test('a text with only a button still says something, and one that is too long is cut without tags', () => {
+  const only = toRequest({ text: rich('<tg-button-row><tg-button type="url" url="https://e.com">Go</tg-button></tg-button-row>') }, {});
+  assert.deepEqual([only.method, only.fallback.params.text], ['sendRichMessage', 'Go: https://e.com']);
+  const long = toRequest({ text: rich(`<h1>${'a'.repeat(5000)}</h1>`) }, {}).fallback.params;
+  assert.deepEqual([long.text.length, long.parse_mode], [4096, undefined]);
+});
+
+test('a formatted caption is shown under an ordinary photo', () => {
+  const { method, params } = toRequest({ text: rich('<p><b>Menu</b></p>'), media: { type: 'photo', file: 'F1' } }, {});
+  assert.deepEqual([method, params], ['sendPhoto', { photo: 'F1', caption: '<b>Menu</b>', parse_mode: 'HTML' }]);
+});
+
+test('without Premium the owner is told once why headings are missing', async () => {
+  await setup({ keywords: { rules: [{ match: 'contains', words: ['menu'], cooldown: 0, reply: { text: rich('<h2>Menu</h2>') } }] } });
+  failures.sendRichMessage = { code: 400, description: 'Bad Request: RICH_MESSAGE_UNSUPPORTED' };
+  for (let i = 0; i < 2; i += 1) { await receive('menu'); tick(2 * 86400); }
+  assert.deepEqual([sent().at(-1).params.text, sent().at(-1).params.parse_mode], ['<b>Menu</b>', 'HTML']);
+  assert.equal(notices().filter((n) => /Telegram Premium/.test(n.text)).length, 1);
+});
+
+test('a test message shows what people get with this account', async () => {
+  const input = { text: rich('<h2>Menu</h2>') };
+  await send(input, ctx);
+  assert.equal(calls.at(-1).params.text, '<b>Menu</b>');
+  const premium = { initData: { user: { ...OWNER, is_premium: true } } };
+  await send(input, premium);
+  assert.equal(calls.at(-1).method, 'sendRichMessage');
+  assert.deepEqual([(await overview({}, ctx)).premium, (await overview({}, premium)).premium], [false, true]);
 });
 
 test('buttons that cannot work in a chat of the owner are refused', () => {
@@ -120,16 +183,16 @@ test('a formatted welcome is sent as a rich message, with the name escaped', asy
   assert.equal(htmlOf(sent()[0]), '<h1>Hi &lt;a href=&quot;x&quot;&gt;Finn&lt;/a&gt;</h1>');
 });
 
-test('when Telegram refuses it, the person gets the plain text and the owner is told once', async () => {
-  const reply = { text: rich('<p><strong>Ten</strong>, {first_name}</p>'), buttons: [[{ text: 'Go', url: 'https://e.com' }]] };
+test('when Telegram refuses it, the person gets a simpler message and the owner is told once', async () => {
+  const reply = { text: rich('<h2>Ten</h2><p>{first_name}</p>'), buttons: [[{ text: 'Go', url: 'https://e.com' }]] };
   await setup({ keywords: { rules: [{ match: 'contains', words: ['price'], cooldown: 0, reply }] } });
   refuseRich();
   await receive('price');
   await receive('price');
   const texts = sent().filter((c) => c.method === 'sendMessage');
-  assert.deepEqual(texts.map((c) => c.params.text), ['Ten, Finn', 'Ten, Finn']);
+  assert.deepEqual(texts.map((c) => c.params.text), ['<b>Ten</b>\n\nFinn', '<b>Ten</b>\n\nFinn']);
   assert.equal(texts[0].params.reply_markup.inline_keyboard[0][0].text, 'Go');
-  assert.equal(notices().filter((n) => /without its formatting/.test(n.text)).length, 1);
+  assert.equal(notices().filter((n) => /What Telegram says/.test(n.text)).length, 1);
 });
 
 test('a rich message that has to wait keeps its formatting', async () => {
@@ -151,7 +214,7 @@ test('a file and a formatted text go out as one rich message', async () => {
   refuseRich();
   tick(100);
   await receive('menu');
-  assert.deepEqual([sent().at(-1).method, sent().at(-1).params.caption, sent().at(-1).params.voice], ['sendVoice', 'Menu', 'F1']);
+  assert.deepEqual([sent().at(-1).method, sent().at(-1).params.caption, sent().at(-1).params.voice], ['sendVoice', '<b>Menu</b>', 'F1']);
 });
 
 test('the stranger question joins a formatted welcome', async () => {
@@ -166,13 +229,13 @@ test('forms and items can be formatted, and answers list the question as text', 
     orders: { enabled: true, items: [{ name: 'Cake & tea', price: '₹5', description: rich('<ul><li>Sweet</li></ul>') }] },
   });
   await receive('form');
-  assert.equal(htmlOf(sent()[0]), '<p>How <strong>many</strong>?</p>');
+  assert.equal(htmlOf(sent()[0]), 'How <strong>many</strong>?');
   await receive('lots');
-  assert.match(htmlOf(sent()[1]), /^<p>.+<\/p><p>How <strong>many/);
+  assert.match(htmlOf(sent()[1]), /^.+\n\nHow <strong>many/);
   await receive('3');
   assert.match(sent()[2].params.text, /How many\?\n3/);
   await receive('send');
-  assert.equal(htmlOf(sent().at(-1)), '<p><em>Thanks</em></p>');
+  assert.equal(htmlOf(sent().at(-1)), '<em>Thanks</em>');
   assert.match(notices().at(-1).text, /How many\?\n3/);
   await press('go:1:item:0', FRIEND);
   assert.equal(htmlOf(lastEdit()), '<p>Cake &amp; tea, ₹5</p><ul><li>Sweet</li></ul>');
@@ -180,7 +243,7 @@ test('forms and items can be formatted, and answers list the question as text', 
 
 test('a formatted text below a plain one leaves the plain one as it was', () => {
   const request = toRequest({ text: join('Yes, {first_name} <3', rich('<p><em>AI</em></p>')) }, {});
-  assert.equal(request.params.rich_message.html, '<p>Yes, {first_name} &lt;3</p><p><em>AI</em></p>');
+  assert.equal(request.params.text, 'Yes, {first_name} &lt;3\n\n<em>AI</em>');
 });
 
 // --- commands ---
@@ -191,17 +254,17 @@ test('.save, .filter and .button keep formatting typed in Telegram', async () =>
   await ownerSays(text, bold(text, '500'));
   assert.deepEqual(await lastNote(), { text: rich('<p>Only <strong>500</strong> today</p>') });
   await ownerSays('.get price');
-  assert.equal(htmlOf(lastEdit()), '<p>Only <strong>500</strong> today</p>');
+  assert.equal(htmlOf(lastEdit()), 'Only <strong>500</strong> today');
 
   text = '.filter hours Open now';
   await ownerSays(text, bold(text, 'Open'));
   tick(3600);
   await receive('your hours?');
-  assert.equal(htmlOf(sent().at(-1)), '<p><strong>Open</strong> now</p>');
+  assert.equal(htmlOf(sent().at(-1)), '<strong>Open</strong> now');
 
   text = '.button Menu | Menu https://e.com';
   await ownerSays(text, bold(text, 'Menu'));
-  assert.equal(htmlOf(lastEdit()), '<p><strong>Menu</strong></p>');
+  assert.equal(htmlOf(lastEdit()), '<strong>Menu</strong>');
 });
 
 test('.save on a rich message keeps it', async () => {
@@ -219,7 +282,7 @@ test('a planned message keeps its formatting and is listed as text', async () =>
   assert.equal((await planned({}, ctx)).planned[0].text, 'Call me now');
   tick(7201);
   await cron();
-  assert.equal(htmlOf(sent().at(-1)), '<p><strong>Call</strong> me now</p>');
+  assert.equal(htmlOf(sent().at(-1)), '<strong>Call</strong> me now');
 });
 
 test('.sdm and .followup keep formatting', async () => {
@@ -227,7 +290,7 @@ test('.sdm and .followup keep formatting', async () => {
   await receive('hi');
   let text = '.sdm 10m Code 1234';
   await ownerSays(text, bold(text, '1234'));
-  assert.equal(htmlOf(lastEdit()), '<p>Code <strong>1234</strong></p>');
+  assert.equal(htmlOf(lastEdit()), 'Code <strong>1234</strong>');
   text = '.followup 2h Any news';
   await ownerSays(text, bold(text, 'news'));
   assert.deepEqual((await db.select().from(jobs).all()).at(-1).payload.text, rich('<p>Any <strong>news</strong></p>'));
@@ -242,16 +305,16 @@ test('a message typed in the bot chat for a setting keeps its formatting', async
   await typed('Olive');
   await setSetting({ ownerId: 1 }, 'welcome.enabled', true);
   await receive('hello');
-  assert.equal(htmlOf(sent().at(-1)), '<p><strong>Hi</strong> all</p>');
+  assert.equal(htmlOf(sent().at(-1)), '<strong>Hi</strong> all');
 });
 
-test('/get in the bot chat shows the rich message, or its text when refused', async () => {
+test('/get in the bot chat shows the rich message, or a simpler one when refused', async () => {
   await notesEndpoint({ action: 'save', name: 'a', reply: { text: rich('<h1>Hi</h1>') } }, ctx);
   await botChat('/get a');
   assert.equal(htmlOf(calls.at(-1)), '<h1>Hi</h1>');
   refuseRich();
   await botChat('/get a');
-  assert.equal(notices().at(-1).text, 'Hi');
+  assert.equal(calls.at(-1).params.text, '<b>Hi</b>');
 });
 
 // --- received rich messages ---
@@ -282,12 +345,13 @@ test('a message that could not be sent is an error in the app', async () => {
 });
 
 test('a test goes to the owner only, filled with sample values, and shows what Telegram says', async () => {
-  await send({ text: rich('<p>Hi {first_name}</p>') }, ctx);
+  const premium = { initData: { user: { ...OWNER, is_premium: true } } };
+  await send({ text: rich('<h1>Hi {first_name}</h1>') }, premium);
   const call = calls.at(-1);
   assert.deepEqual([call.method, call.params.chat_id, call.params.business_connection_id], ['sendRichMessage', OWNER.id, undefined]);
   assert.doesNotMatch(htmlOf(call), /\{first_name\}/);
   refuseRich();
-  await assert.rejects(send({ text: rich('<p>Hi</p>') }, ctx), /not allowed/);
+  await assert.rejects(send({ text: rich('<h1>Hi</h1>') }, premium), /not allowed/);
 });
 
 test('the app stores formatted settings, also for one chat', async () => {

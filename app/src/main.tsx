@@ -24,7 +24,7 @@ function App() {
   const [message, setMessage] = useState<{ text: string }>();
   const nextId = useRef(1);
   const scrollTo = useRef(0);
-  const timezone = useLoad<Overview>('overview').data?.timezone ?? 'UTC';
+  const { timezone = 'UTC', premium = false } = useLoad<Overview>('overview').data ?? {};
 
   const back = useCallback(() => setStack((old) => {
     scrollTo.current = old.at(-1)?.below ?? 0;
@@ -36,7 +36,7 @@ function App() {
     setStack((old) => [...old, entry]);
   }, []);
   const say = useCallback((text: string) => setMessage({ text }), []);
-  const app = useMemo(() => ({ open, back, say, timezone }), [open, back, say, timezone]);
+  const app = useMemo(() => ({ open, back, say, timezone, premium }), [open, back, say, timezone, premium]);
 
   useEffect(() => {
     if (!message) return;
