@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { calls } from 'sdk';
 import { definitions, isManaged } from '../tgcloud/lib/settings/definitions.js';
 import { loadSettings, setSetting } from '../tgcloud/lib/settings/index.js';
-import { FRIEND, botChat, connect, notices, press, receive, reset, sent, setConfig, tick } from './support/helpers.js';
+import { FRIEND, botChat, connect, press, receive, reset, sent, setConfig, tick } from './support/helpers.js';
 
 const last = () => calls.filter((c) => ['sendMessage', 'editMessageText'].includes(c.method)).at(-1).params;
 const buttons = (params = last()) => (params.reply_markup?.inline_keyboard ?? []).flat();

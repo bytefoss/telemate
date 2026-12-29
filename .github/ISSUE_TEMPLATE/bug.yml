@@ -1,0 +1,27 @@
+name: Something does not work
+description: Report a mistake in TeleMate
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out tokens, keys, names and private messages. For security problems, see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we repeat it?
+    validations:
+      required: true
+  - type: input
+    id: mode
+    attributes:
+      label: Mode, and settings you changed that may matter
+  - type: input
+    id: app
+    attributes:
+      label: Telegram app and version

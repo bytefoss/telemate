@@ -8,7 +8,7 @@ const stubs = {
 
 registerHooks({
   resolve(specifier, context, next) {
-    const stub = stubs[specifier] ?? (/\/config\.js$/.test(specifier) ? './config.js' : null);
+    const stub = stubs[specifier] ?? (specifier.endsWith('/config.js') ? './config.js' : null);
     return stub ? { url: new URL(stub, import.meta.url).href, shortCircuit: true } : next(specifier, context);
   },
 });

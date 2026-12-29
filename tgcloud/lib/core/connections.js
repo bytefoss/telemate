@@ -18,7 +18,7 @@ export async function saveConnection(update) {
     rights: update.rights ?? {},
     enabled: update.is_enabled,
   };
-  const { id, ...values } = connection;
+  const { id: _id, ...values } = connection;
   await db.insert(connections).values(connection)
     .onConflictDoUpdate({ target: connections.id, set: values }).run();
   await forgetWarnings(connection);

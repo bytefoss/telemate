@@ -11,6 +11,7 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.96.0",
+    "oxlint": "^1.100.0",
     "radix-ui": "^1.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -27,6 +28,7 @@
     "deploy": "tgcloud push",
     "status": "tgcloud status",
     "run": "tgcloud run",
+    "lint": "oxlint --deny-warnings",
     "test": "node --disable-warning=ExperimentalWarning --import ./tests/support/register.js --test \"tests/*.test.js\"",
     "build": "tsc && vite build",
     "preview": "node --disable-warning=ExperimentalWarning --import ./tests/support/register.js scripts/preview.js"

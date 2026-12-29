@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { calls, db, failures, queued, web, fetched } from 'sdk';
 import { jobs, messages } from '../tgcloud/schema.js';
 import { loadSettings } from '../tgcloud/lib/settings/index.js';
-import { FRIEND, OWNER, botChat, clock, connect, cron, notices, ownerSays, press, receive, reset, runTasks, sent, sentTexts, setConfig, tick } from './support/helpers.js';
+import { FRIEND, OWNER, botChat, connect, cron, notices, ownerSays, press, receive, reset, runTasks, sent, sentTexts, setConfig, tick } from './support/helpers.js';
 
 const HOUR = 3600;
 const ALL = { can_reply: true, can_delete_all_messages: true };
