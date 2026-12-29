@@ -16,8 +16,8 @@ import { formatDate, formatTime } from './time.js';
 const VERSION = 1;
 export const MAX_IMPORT = 2 ** 20;
 const MAX_ROWS = 10000;
-// A log chat needs its check for public groups. An address would receive the owner's keys and texts.
-const NEVER = ['log.chat', 'ai.base_url', 'ai_tools.quote_url'];
+// A log chat needs its check for public groups, and photos are IDs only this bot can use. An address would receive the owner's keys and texts.
+const NEVER = ['log.chat', 'ai.base_url', 'ai_tools.quote_url', 'profile.photos'];
 
 // --- CSV ------------------------------------------------------------------------
 function cell(value) {

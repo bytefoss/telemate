@@ -32,7 +32,8 @@ async function publishCommands(ownerId, commands) {
   try {
     await api.setMyCommands({
       scope: { type: 'chat', chat_id: ownerId },
-      commands: commands.filter((command) => !command.custom).map(({ name }) => ({ command: name, description: t(`command.${name}`) })),
+      commands: commands.filter((command) => !command.custom).slice(0, 100) // the most Telegram takes
+        .map(({ name }) => ({ command: name, description: t(`command.${name}`) })),
     });
   } catch (error) {
     logError('setMyCommands', error); // only a convenience, so /start continues
@@ -57,7 +58,7 @@ export const stats = {
   async run({ ownerId }) {
     const { messages, people, replies, responseSeconds, rules, unanswered } = await report(ownerId, 7);
     const lines = [
-      t('stats', { messages, people, replies, response: responseSeconds === null ? t('not_set') : t('minutes', { count: Math.round(responseSeconds / 60) }) }),
+      t('stats', { messages, people, replies, response: responseSeconds === null ? t('no_answers_yet') : t('minutes', { count: Math.round(responseSeconds / 60) }) }),
       rules.length && `${t('stats_rules')}\n${rules.map((rule) => `- ${rule.name}: ${rule.count}`).join('\n')}`,
       unanswered.length && `${t('stats_unanswered')}\n${unanswered.slice(0, 10).map((q) => `- ${q.person}: ${q.text.slice(0, 150)}`).join('\n')}`,
     ];

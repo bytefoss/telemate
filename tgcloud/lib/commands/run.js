@@ -11,7 +11,7 @@ import { t } from '../locales/index.js';
 import { UserError } from '../core/errors.js';
 import { secretNames } from '../services/secrets.js';
 import { loadSettings } from '../settings/index.js';
-import { findCommand, parseCommand } from './index.js';
+import { findCommand, parseCommand, whyUnavailable } from './index.js';
 
 /** Runs the command and turns a crash into a message for the owner. */
 async function execute(command, context) {
@@ -122,9 +122,13 @@ export async function runBotCommand(message) {
   const parsed = parseCommand(message.text, '/');
   const settings = await loadSettings(ownerId);
   const command = parsed && findCommand(parsed.word, settings, 'bot', await secretNames(ownerId));
-  if (!command) return false;
-  const connection = await activeConnection(ownerId);
   const say = (text) => notifyOwner({ userChatId: ownerId }, text);
+  if (!command) {
+    const reason = parsed && whyUnavailable(parsed.word, settings);
+    if (reason) await say(reason);
+    return Boolean(reason);
+  }
+  const connection = await activeConnection(ownerId);
 
   let { args } = parsed;
   let chat = null;

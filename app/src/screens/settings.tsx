@@ -161,6 +161,7 @@ function SettingField({ setting, source, busy, change, ...rest }: FieldProps) {
     );
   }
   if (type === 'chat') return <Row><div className="flex-1">{label}{source}</div><span className="text-muted-foreground">{value ? 'Chosen' : 'Choose it with /log in the bot chat'}</span></Row>;
+  if (type === 'photos') return <Row><div className="flex-1">{label}{source}</div><span className="text-muted-foreground">{`${(value as string[]).length}. Add with /profilephoto in the bot chat`}</span></Row>;
   return (
     <LinkRow
       title={label}

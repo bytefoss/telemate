@@ -15,6 +15,11 @@ const PERSONAL = [
   'ai.base_url',
   'ai_tools.voice_id',
   'ai_tools.quote_url',
+  'profile.name',
+  'profile.bio',
+  'profile.list',
+  'profile.lastfm_user',
+  'profile.photos',
 ];
 
 /** Whether a mode may set this setting. */

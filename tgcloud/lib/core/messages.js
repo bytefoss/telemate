@@ -15,7 +15,7 @@ export const forgetMessages = (chat, ids) =>
 /** Newest first: message IDs from `from` on, below `before`, optionally only the owner's. */
 export async function recentMessages(chat, { from = 0, before, mine, limit }) {
   const conditions = [eq(messages.chatId, chat.id), gte(messages.messageId, from), lt(messages.messageId, before)];
-  if (mine) conditions.push(eq(messages.mine, true));
+  if (mine !== undefined) conditions.push(eq(messages.mine, mine));
   const rows = await db.select().from(messages).where(and(...conditions)).orderBy(desc(messages.messageId)).limit(limit).all();
   return rows.filter((row) => now() - row.sentAt < DELETABLE).map((row) => row.messageId);
 }

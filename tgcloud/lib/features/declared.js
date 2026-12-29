@@ -1,4 +1,4 @@
-import { choice, clock, flag, number, savedChat } from '../settings/types.js';
+import { choice, clock, flag, number, optionalText, photos, savedChat, words } from '../settings/types.js';
 
 // Features without automatic replies. Their work is in lib/core/tick.js and lib/commands/.
 
@@ -62,5 +62,27 @@ export const log = {
     topics: flag(false),
     silent: flag(true),
     retention_days: number(1, 90, 7),
+  },
+};
+
+// The work is in lib/core/account.js. Nothing here ever runs from a rule or the AI.
+export const account = {
+  id: 'account',
+  preset: { enabled: { default: false } },
+  commands: ['read', 'setname', 'setbio', 'setusername', 'setphoto', 'delphoto', 'stars', 'gifts', 'story', 'editstory', 'stories'],
+};
+
+// The work is in lib/core/profile.js.
+export const profile = {
+  id: 'profile',
+  preset: { enabled: { default: false } },
+  commands: ['profilephoto'],
+  settings: {
+    name: optionalText(200),
+    bio: optionalText(300),
+    list: words([]),
+    every_minutes: number(15, 1440, 60),
+    lastfm_user: optionalText(64),
+    photos: photos(),
   },
 };

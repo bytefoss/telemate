@@ -1,11 +1,14 @@
 import { features, findFeature } from '../features/index.js';
+import { t } from '../locales/index.js';
 import { BOT_COMMANDS } from '../settings/definitions.js';
+import { accountCommands } from './account.js';
 import { aiCommands } from './ai.js';
 import { delnote, filter, filters, get, notes, save, stop } from './answers.js';
 import { afk, back, help, pause, resume, status } from './control.js';
 import { information, tl } from './information.js';
 import { cancel, exportMenu, faq, featuresMenu, hours, key, log, mode, rules, settingsMenu, start, stats } from './menus.js';
 import { button, del, games, location, poll, purge, purgeme, schedule, sdm, sed } from './messages.js';
+import { privacy } from './privacy.js';
 import { book, bookings, catalogue, followup, form, forms, memo, orders, people, stage, tag } from './work.js';
 import { approve, disapprove, history, id, ignore, json, mute, tapprove, whois } from './people.js';
 
@@ -30,7 +33,7 @@ export const commands = [
   approve, tapprove, disapprove, mute, ignore, save, get, notes, delnote, filter, filters, stop,
   people, tag, memo, stage, orders, catalogue, bookings, book, forms, form, followup,
   schedule, sdm, del, purge, purgeme, sed, poll, button, location, ...games, tl, ...aiCommands,
-  ...information, id, whois, json, history,
+  ...information, id, whois, json, history, ...accountCommands, privacy,
 ];
 
 /** ".afk lunch" -> { word: 'afk', args: 'lunch' }, or null when it does not look like a command. */
@@ -54,6 +57,17 @@ export function availableCommands(settings, where, keys = []) {
     // "Commands in chats" is only about chats. The other features switch their commands off everywhere.
     return (where === 'bot' && feature.id === 'messaging') || settings.get(`${feature.id}.enabled`);
   });
+}
+
+/** Why a command that exists cannot be used in the bot chat, or null when there is no such command. */
+export function whyUnavailable(word, settings) {
+  const name = settings.get('commands.aliases')[word] ?? word;
+  const command = commands.find((c) => c.name === name);
+  if (!command) return null;
+  if (command.where === 'chat') return t('command_chat_only', { command: `${settings.get('command_prefix')}${name}` });
+  const feature = features.find((f) => f.commands?.includes(name));
+  if (feature && !settings.get(`${feature.id}.enabled`)) return t('command_off', { feature: t(`feature.${feature.id}.name`) });
+  return t('ai_key_missing', { service: command.requires === 'ai' ? settings.get('ai.provider') : command.requires });
 }
 
 export function findCommand(word, settings, where, keys) {

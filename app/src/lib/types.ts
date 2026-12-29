@@ -2,7 +2,7 @@ export type Value = unknown;
 export interface Setting {
   value: Value;
   source: 'chat' | 'owner' | 'config' | 'mode' | 'default';
-  type: 'flag' | 'choice' | 'number' | 'text' | 'words' | 'hours' | 'list' | 'chat';
+  type: 'flag' | 'choice' | 'number' | 'text' | 'words' | 'hours' | 'list' | 'chat' | 'photos';
   label: string;
   min?: number;
   max?: number;

@@ -6,7 +6,7 @@ import {
   aliasesProblem, choice, customCommandsProblem, customText, flag, list, number, optionalText,
 } from './types.js';
 
-// Commands that only exist in the bot chat. The others are listed by their feature.
+// Commands that always work in the bot chat. The others are listed by their feature.
 export const BOT_COMMANDS = [
   'start',
   'status',
@@ -22,6 +22,8 @@ export const BOT_COMMANDS = [
   'export',
   'key',
   'cancel',
+  'privacy',
+  'revert',
 ];
 const featureCommands = features.flatMap((feature) => feature.commands ?? []);
 const builtIn = [...BOT_COMMANDS, ...featureCommands];
@@ -63,7 +65,7 @@ export function inModes(name) {
 /** Settings with a page of their own, so they cannot be typed or set directly. */
 export function isManaged(name) {
   const { type } = definitions[name];
-  return type === 'chat' || type === 'modes';
+  return ['chat', 'modes', 'photos'].includes(type);
 }
 
 /** Settings that belong to no feature, as shown in the /settings menu. */

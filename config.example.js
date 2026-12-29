@@ -97,6 +97,21 @@ export const config = {
     retention_days: 7, // how long TeleMate keeps copies to show edits and deletions
   },
 
+  // Keeps your name, bio or photo current. Off by default. Send /revert to get your own back.
+  // Everyone can see it. {name} {date} {time} {status} {next} {song}
+  profile: {
+    enabled: false,
+    // name: '{name} | {time}',
+    // bio: '{status} | {next}',
+    // list: ['Baking', 'Reading'], // used one after another as {next}
+    every_minutes: 60, // at least 15
+    // lastfm_user: 'asha', // for {song}, also needs /key lastfm. Personal use only.
+  },
+
+  // /read, /setname, /setbio, /setusername, /setphoto, /gifts, /stars, /story and similar, only for
+  // you. Whatever deletes, transfers or spends asks first.
+  account: { enabled: false },
+
   auto_reply: {
     enabled: true,
     // Send welcome and keyword replies to people you marked as known? Away messages

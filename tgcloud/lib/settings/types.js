@@ -44,6 +44,11 @@ export const savedChat = () => ({
   type: 'chat', default: null, check: (v) => (v === null || (Number.isSafeInteger(v) && v !== 0) ? null : 'must be a chat ID'),
 });
 
+/** File IDs, added with a command in the bot chat. */
+export const photos = () => ({
+  type: 'photos', default: [], check: (v) => (Array.isArray(v) && v.length <= 20 && !v.some(string(300)) ? null : 'must be up to 20 file IDs'),
+});
+
 /** What the owner typed, as a value for `check`. Unreadable input is passed on for `check` to refuse. */
 export function parseInput({ type }, input) {
   const text = input.trim();

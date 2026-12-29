@@ -8,6 +8,7 @@ export const KEYED = {
   anthropic: 'https://platform.claude.com',
   openai: 'https://platform.openai.com/api-keys',
   elevenlabs: 'https://elevenlabs.io',
+  lastfm: 'https://www.last.fm/api/account/create',
   photoroom: 'https://docs.photoroom.com/getting-started/introduction',
 };
 

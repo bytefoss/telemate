@@ -152,3 +152,13 @@ export async function expand(url) {
 
 /** Telegram fetches the picture itself. */
 export const qrUrl = (text) => `https://api.qrserver.com/v1/create-qr-code/?${query({ size: '400x400', margin: 16, data: text })}`;
+
+/** The song someone plays right now, or ''. Last.fm wants to be named where its data is shown. */
+export const nowPlaying = (user, key) =>
+  lookup('Last.fm', `https://ws.audioscrobbler.com/2.0/?${query({ method: 'user.getrecenttracks', user, api_key: key, format: 'json', limit: 1 })}`, {
+    limit: 500, ttl: 0,
+    read: ({ recenttracks }) => {
+      const track = [recenttracks.track].flat()[0];
+      return track?.['@attr']?.nowplaying === 'true' ? `${short(`${track.artist['#text']} - ${track.name}`, 90)} (last.fm)` : '';
+    },
+  });

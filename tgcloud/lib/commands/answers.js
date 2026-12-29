@@ -44,8 +44,9 @@ export const notes = {
 };
 export const delnote = {
   name: 'delnote', quiet: true,
-  async run({ ownerId, args }) {
-    const note = args && (await findNote(ownerId, args));
+  async run({ ownerId, args, usage }) {
+    if (!args) return { error: usage };
+    const note = await findNote(ownerId, args);
     if (!note) return { error: t('no_note', { name: args.slice(0, 50) }) };
     await deleteNote(note);
     return { text: t('note_deleted', { name: note.name }) };
@@ -78,7 +79,8 @@ export const filters = {
 };
 export const stop = {
   name: 'stop', quiet: true,
-  async run({ ownerId, args, settings }) {
+  async run({ ownerId, args, settings, usage }) {
+    if (!args) return { error: usage };
     const word = args.replace(/^"|"$/g, '').trim().toLowerCase();
     const rules = settings.get('keywords.added');
     const left = rules.filter((rule) => rule.words[0] !== word);

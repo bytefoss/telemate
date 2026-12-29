@@ -11,6 +11,7 @@ import { logError } from './log.js';
 import { DELETABLE } from './messages.js';
 import { notifyOwner } from './notify.js';
 import { isOwner } from './owner.js';
+import { updateProfile } from './profile.js';
 import { requireRight } from './rights.js';
 import { deleteAsOwner, sendAsOwner } from './send.js';
 import { QUESTION_DAYS } from './stats.js';
@@ -30,6 +31,7 @@ export async function tick() {
   for (const connection of active.filter((c) => isOwner(c.ownerId))) {
     await safely('reminders', () => remind(connection));
     await safely('summary', () => summarise(connection));
+    await safely('profile', () => updateProfile(connection));
   }
 }
 

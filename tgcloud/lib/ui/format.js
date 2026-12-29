@@ -31,6 +31,7 @@ export function formatValue(name, value) {
     case 'choice': return t(`choice.${value}`);
     case 'hours': return `${value.from}-${value.to}`;
     case 'words': return value.length ? value.join(', ') : t('empty');
+    case 'photos': return t(value.length === 1 ? 'one_entry' : 'entries', { count: value.length });
     case 'modes':
     case 'list': return Object.keys(value).length ? JSON.stringify(value) : t('empty');
     default: return String(value);

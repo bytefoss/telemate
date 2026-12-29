@@ -74,6 +74,7 @@ function store() {
     async getMany(keys) { this.check(); return keys.map((key) => live(key)?.value ?? null); },
     async set(key, value, options) { this.check(); live(key); return write(key, value, options); },
     async add(key, value, options) { this.check(); return live(key) ? false : write(key, value, options); },
+    async list({ prefix }) { this.check(); return { keys: [...data.keys()].filter((key) => key.startsWith(prefix)), cursor: null }; },
     async delete(key) { this.check(); live(key); return data.delete(key); },
     async incr(key, delta = 1, options) {
       this.check();
@@ -103,6 +104,7 @@ export const api = new Proxy({}, {
     calls.push({ method, params });
     const failure = failures[method];
     if (failure) throw new BotApiError(method, failure.code, failure.description ?? 'failed', failure.parameters);
+    if (typeof responses[method] === 'function') return responses[method](params);
     return responses[method] ?? { message_id: 1000 + calls.length };
   },
 });

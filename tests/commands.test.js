@@ -234,3 +234,12 @@ test('a command as the first message still records the chat', async () => {
   await ownerSays('.help');
   assert.equal((await db.select().from(chats).all()).length, 1);
 });
+
+test('a command that cannot be used, or lacks a word, says so', async () => {
+  reset({ translate: { enabled: false }, information: { enabled: true } });
+  await connect();
+  for (const [text, reason] of [['/tl ml Hi', /Translation[\s\S]*\/features/], ['/movie Dune', /\/key omdb/], ['/del', /\.del/], ['/nosuch', /\/help/], ['/delnote', /\/delnote bank/], ['/stop', /\/stop price/], ['/stats', /no answers yet/]]) {
+    await botChat(text);
+    assert.match(notices().at(-1).text, reason, text);
+  }
+});
