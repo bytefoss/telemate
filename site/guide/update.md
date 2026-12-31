@@ -15,6 +15,8 @@ npm run deploy
 npx tgcloud migrate
 ```
 
+New versions are announced in [@TelemateUpdates](https://t.me/TelemateUpdates).
+
 Your settings, people and saved answers stay. The last command changes the database only if the new version needs it, and asks you first.
 
 ## Pause it

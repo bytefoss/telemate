@@ -8,6 +8,9 @@ const SITE = 'https://telemate.bytefossorg.workers.dev';
 // The public repository. Used for the GitHub links and for "Edit this page".
 const REPO = 'https://github.com/bytefoss/telemate';
 
+const CHANNEL = 'https://t.me/TelemateUpdates';
+const SUPPORT = 'https://t.me/TelemateSupport';
+
 const page = (text, link) => ({ text, link });
 const guide = [
   { text: 'Start here', items: [
@@ -126,10 +129,10 @@ export default defineConfig({
       { text: 'Reference', link: '/reference/commands', activeMatch: '^/reference/' },
     ],
     sidebar: { '/guide/': guide, '/features/': features, '/reference/': reference },
-    socialLinks: [{ icon: 'github', link: REPO }],
+    socialLinks: [{ icon: 'telegram', link: CHANNEL, ariaLabel: 'News channel on Telegram' }, { icon: 'github', link: REPO }],
     editLink: { pattern: `${REPO}/edit/main/site/:path`, text: 'Improve this page' },
     outline: { level: [2, 3], label: 'On this page' },
     search: { provider: 'local' },
-    footer: { message: 'TeleMate is an unofficial project. It is not affiliated with or endorsed by Telegram.', copyright: 'Open source under the MIT licence' },
+    footer: { message: 'TeleMate is an unofficial project. It is not affiliated with or endorsed by Telegram.', copyright: `Open source under the MIT licence. <a href="${CHANNEL}">News</a> and <a href="${SUPPORT}">support</a> on Telegram.` },
   },
 });

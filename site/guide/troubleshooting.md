@@ -56,3 +56,11 @@ If it shows a mismatch, `npx tgcloud webhook sync` repairs it.
 ## The Mini App is old or missing
 
 Run `npm run deploy`. A plain `npx tgcloud push` uploads the last build and does not make a new one.
+
+## Still stuck?
+
+Ask in the support group [@TelemateSupport](https://t.me/TelemateSupport). Say what you did, what happened, and what `/status` shows.
+
+::: warning Keep your secrets private
+Everyone in the group can read what you post. Never share your bot token, access token, service keys, `config.js` or an export. Hide names and messages in screenshots.
+:::

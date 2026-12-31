@@ -6,6 +6,8 @@ An open-source personal secretary for Telegram.
 
 TeleMate answers your private chats while you are away, sorts out strangers, takes enquiries and bookings, reminds you of people you forgot, and gives you commands inside your own chats. Everyone runs their own copy with their own bot. It runs on [Telegram Serverless](https://core.telegram.org/bots/serverless), so there is no server to rent.
 
+News: [@TelemateUpdates](https://t.me/TelemateUpdates). Questions and ideas: [@TelemateSupport](https://t.me/TelemateSupport).
+
 TeleMate is an unofficial project. It is not affiliated with or endorsed by Telegram.
 
 | Mini App | Bot chat | In a chat |
@@ -158,6 +160,8 @@ Telegram Serverless documents no storage for secrets. Service keys are therefore
 | The bot receives nothing | `npx tgcloud webhook` shows a mismatch, `npx tgcloud webhook sync` repairs it |
 | The Mini App is old or missing | Use `npm run deploy`. A plain `npx tgcloud push` does not build it |
 | Planned messages don't arrive | `npx tgcloud tasks` should list the schedule `tick`. Only a full deploy creates it |
+
+Still stuck? Ask in [@TelemateSupport](https://t.me/TelemateSupport). Never post tokens, keys or your `config.js` there.
 
 ## Contributing
 
